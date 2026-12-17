@@ -27,7 +27,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/mongodb-binaries
-          key: mongodb-binaries-${{ runner.os }}-v1
+          key: mongodb-binaries-${{ runner.os }}-7.0.14
       - run: npm ci
       - name: Type-check and compile
         run: npm run build
