@@ -33,7 +33,7 @@ h2 { font-size: 1rem; margin: 0 0 0.8rem; font-weight: 650; }
 .brand-name { font-weight: 700; line-height: 1.15; }
 .brand-sub { font-size: 0.75rem; color: var(--text-muted); }
 
-.nav { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; min-height: 0; }
+.nav { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 .nav-section { margin: 0.9rem 0.6rem 0.3rem; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
 .nav-link {
   display: flex; align-items: center; gap: 0.7rem; padding: 0.5rem 0.7rem; border-radius: 8px;
@@ -94,6 +94,23 @@ h2 { font-size: 1rem; margin: 0 0 0.8rem; font-weight: 650; }
 }
 
 // Narrow screens: the sidebar shrinks to icons.
+// Short windows: the sidebar must fit without scrolling (the menu would otherwise move under the mouse),
+// so the menu gets tighter step by step. An admin has 11 entries, a moderator 8.
+@media (max-height: 800px) {
+  .sidebar { gap: 0.8rem; padding-top: 0.7rem; padding-bottom: 0.7rem; }
+  .nav-section { margin-top: 0.55rem; }
+  .nav-link { padding-top: 0.32rem; padding-bottom: 0.32rem; }
+  .sidebar-footer { gap: 0.5rem; padding-top: 0.6rem; }
+}
+@media (max-height: 680px) {
+  .nav-section { margin: 0.35rem 0.6rem 0.1rem; font-size: 0.62rem; }
+  .nav-link { padding-top: 0.22rem; padding-bottom: 0.22rem; font-size: 0.85rem; }
+  .user-role { display: none; }
+}
+@media (max-height: 600px) {
+  .nav-link.disabled { display: none; } // the "coming soon" entries are decoration: hide them first
+}
+
 // The right panel needs a wide screen: it disappears below 1280px.
 @media (max-width: 1280px) {
   .shell { grid-template-columns: 248px minmax(0, 1fr); }

@@ -28,6 +28,19 @@ export const STATS_TIMEZONE = 'Africa/Tunis'; // days are bucketed as seen in Tu
 export const DEFAULT_JWT_EXPIRES_IN = '2h';
 export const SEED_BCRYPT_ROUNDS = 10;
 
+// ---- Notification campaigns (simulated) ---------------------------------------------------
+export const CAMPAIGN_TARGET_TYPES = ['all', 'city', 'zone'] as const;
+export const CAMPAIGN_TIMEZONE = 'Africa/Tunis'; // quiet hours are read in Tunis time
+export const QUIET_HOURS_START = 22; // no notification from 22:00 ...
+export const QUIET_HOURS_END = 8; // ... until 08:00
+export const CAMPAIGN_MAX_PER_WINDOW = 2; // at most 2 notifications per user ...
+export const CAMPAIGN_WINDOW_MS = DAY_MS; // ... in any 24 hours
+export const CAMPAIGN_SLOT_MS = HOUR_MS; // the send plan groups sends by hour
+export const CAMPAIGN_MAX_PLAN_STEPS = 20; // safety limit when searching a user's next possible time
+export const CAMPAIGN_HISTORY_AHEAD_MS = 14 * DAY_MS; // planned sends this far ahead count for the cap
+export const CAMPAIGN_NAME_MAX = 80;
+export const CAMPAIGN_MESSAGE_MAX = 280;
+
 // ---- Timeouts (milliseconds) ----------------------------------------------------------------
 export const MONGO_SERVER_SELECTION_TIMEOUT_MS = 5 * SECOND_MS; // give up connecting to MongoDB after this
 export const MONGO_SOCKET_TIMEOUT_MS = 30 * SECOND_MS; // drop a connection that stays silent this long

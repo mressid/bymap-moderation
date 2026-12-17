@@ -7,3 +7,5 @@ import './User';
 import './Post';
 import './Report';
 import './AuditLog';
+import './Campaign';
+import './Notification';

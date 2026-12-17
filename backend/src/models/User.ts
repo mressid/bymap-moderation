@@ -10,6 +10,8 @@ const userSchema = new Schema(
     role: { type: String, enum: ROLES, default: 'user', required: true },
     status: { type: String, enum: USER_STATUSES, default: 'active', required: true },
     warnings: { type: Number, default: 0 },
+    // Home zone of a regular user: this is what a campaign targets (by zone, or by city through the zone).
+    zone: { type: Schema.Types.ObjectId, ref: 'Zone', index: true },
   },
   { timestamps: true },
 );
