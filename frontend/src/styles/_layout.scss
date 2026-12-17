@@ -54,7 +54,7 @@ h2 { font-size: 1rem; margin: 0 0 0.8rem; font-weight: 650; }
 .footer-actions { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
 .prefs { display: flex; gap: 0.4rem; }
 
-.content { min-width: 0; padding: 1.4rem 1.8rem 2rem; max-width: 1360px; width: 100%; margin: 0 auto; }
+.content { min-width: 0; padding: 12px; width: 100%; }
 .page-head { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 1.1rem; }
 .count-pill { padding: 0 0.6rem; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted); font-size: 0.8rem; font-weight: 600; }
 .page-head .spacer { flex: 1; }
@@ -72,5 +72,4 @@ h2 { font-size: 1rem; margin: 0 0 0.8rem; font-weight: 650; }
   .brand-name, .brand-sub, .nav-section, .nav-link span, .user-meta, .sidebar-footer .btn-text { display: none; }
   .nav-link { justify-content: center; }
   .footer-actions, .prefs { flex-direction: column; }
-  .content { padding: 1rem; }
 }

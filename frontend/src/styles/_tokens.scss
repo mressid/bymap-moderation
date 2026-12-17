@@ -19,12 +19,13 @@
   --chart-a: #8ea7e9;
   --chart-b: #ef6a1d;
 
-  --spam-bg: #fff1dc; --spam-fg: #a85a00;
-  --scam-bg: #fde4e1; --scam-fg: #b42318;
-  --hateful-bg: #f1e8fd; --hateful-fg: #6a3fc0;
-  --other-bg: #eceff3; --other-fg: #4b5563;
-  --open-bg: rgba(239, 106, 29, 0.14); --open-fg: #b94a0a;
-  --closed-bg: #e4f4ee; --closed-fg: #12805c;
+  // chips: soft backgrounds and muted text, so they do not compete with the data
+  --spam-bg: #fbf4e8; --spam-fg: #94702f;
+  --scam-bg: #fbeeed; --scam-fg: #a5524a;
+  --hateful-bg: #f4f0fa; --hateful-fg: #7c63ad;
+  --other-bg: #f1f3f6; --other-fg: #66707f;
+  --open-bg: rgba(239, 106, 29, 0.09); --open-fg: #b0602b;
+  --closed-bg: #edf6f2; --closed-fg: #4a8a72;
 }
 
 :root[data-theme='dark'] {
@@ -45,10 +46,10 @@
   --chart-a: #6f8be0;
   --chart-b: #ff7f3f;
 
-  --spam-bg: rgba(255, 176, 64, 0.16); --spam-fg: #ffc266;
-  --scam-bg: rgba(255, 99, 82, 0.18); --scam-fg: #ff8f80;
-  --hateful-bg: rgba(167, 128, 255, 0.18); --hateful-fg: #c3a8ff;
-  --other-bg: rgba(160, 172, 190, 0.16); --other-fg: #b6c0cf;
-  --open-bg: rgba(255, 127, 63, 0.2); --open-fg: #ff9b66;
-  --closed-bg: rgba(62, 207, 155, 0.16); --closed-fg: #5fdcae;
+  --spam-bg: rgba(255, 176, 64, 0.09); --spam-fg: #d4b283;
+  --scam-bg: rgba(255, 99, 82, 0.1); --scam-fg: #dc9a92;
+  --hateful-bg: rgba(167, 128, 255, 0.1); --hateful-fg: #b9a9de;
+  --other-bg: rgba(160, 172, 190, 0.1); --other-fg: #a1abba;
+  --open-bg: rgba(255, 127, 63, 0.11); --open-fg: #df9d78;
+  --closed-bg: rgba(62, 207, 155, 0.1); --closed-fg: #7dc2a5;
 }

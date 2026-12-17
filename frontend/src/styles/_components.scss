@@ -68,7 +68,7 @@ td.actions-cell { text-align: right; white-space: nowrap; }
 .row-link { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 600; text-decoration: none; }
 
 // ---- chips ---------------------------------------------------------------------
-.chip { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; background: var(--other-bg); color: var(--other-fg); }
+.chip { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; background: var(--other-bg); color: var(--other-fg); }
 .chip.spam { background: var(--spam-bg); color: var(--spam-fg); }
 .chip.scam { background: var(--scam-bg); color: var(--scam-fg); }
 .chip.hateful { background: var(--hateful-bg); color: var(--hateful-fg); }
