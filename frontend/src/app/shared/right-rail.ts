@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { ApiService } from '../core/api.service';
-import { CLOCK_TIMEZONE, DECISION_ACTIONS, KPI_FETCH_DAYS, RAIL_QUICK_REASONS, SECOND_MS } from '../core/constants';
+import { CLOCK_REFRESH_MS, CLOCK_TIMEZONE, DECISION_ACTIONS, KPI_FETCH_DAYS, RAIL_QUICK_REASONS } from '../core/constants';
 import { I18n, TPipe } from '../core/i18n';
 import { QueueState } from '../core/queue-state';
 import { Stats } from '../core/types';
@@ -36,13 +36,12 @@ export class RightRail implements OnInit {
 
   // Tunis time, in the language of the interface
   time = computed(() => new Intl.DateTimeFormat(this.i18n.lang(), { timeZone: CLOCK_TIMEZONE, hour: '2-digit', minute: '2-digit' }).format(this.now()));
-  seconds = computed(() => String(this.now().getSeconds()).padStart(2, '0')); // same in every time zone
   date = computed(() =>
     new Intl.DateTimeFormat(this.i18n.lang(), { timeZone: CLOCK_TIMEZONE, weekday: 'long', day: 'numeric', month: 'long' }).format(this.now()),
   );
 
   constructor() {
-    const timer = setInterval(() => this.now.set(new Date()), SECOND_MS);
+    const timer = setInterval(() => this.now.set(new Date()), CLOCK_REFRESH_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
     // refresh the figures after every navigation (e.g. after a decision); answers are cached, so this is cheap
     this.router.events

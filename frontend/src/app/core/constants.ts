@@ -62,6 +62,7 @@ export const NAV_SECTIONS: NavSection[] = [
 
 // ---- Right panel ---------------------------------------------------------------------------
 export const CLOCK_TIMEZONE = 'Africa/Tunis';
+export const CLOCK_REFRESH_MS = 10 * SECOND_MS; // the clock shows minutes only
 export const RAIL_QUICK_REASONS: Reason[] = ['spam', 'scam', 'hateful']; // shortcuts to the queue
 
 // ---- Business rules ------------------------------------------------------------------------
