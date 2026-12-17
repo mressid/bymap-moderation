@@ -9,6 +9,7 @@ import { requireRole } from '../middleware/roles';
 import { decideReport } from '../services/moderation';
 import { objectIdSchema } from '../utils/objectId';
 import { paginationSchema, toSkip } from '../utils/pagination';
+import { isDefined } from '../utils/predicates';
 
 export const reportsRouter = Router();
 reportsRouter.use(requireAuth, requireRole('admin', 'moderator'));
@@ -33,7 +34,7 @@ reportsRouter.get(
     const { page, limit, q, ...filters } = listSchema.parse(req.query);
     const p = { page, limit };
     // undefined filters are simply ignored by the query below
-    const query: Record<string, unknown> = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== undefined));
+    const query: Record<string, unknown> = Object.fromEntries(Object.entries(filters).filter(([, v]) => isDefined(v)));
 
     // Search: find the posts matching the words (text index), then keep the reports on those posts.
     if (q) {

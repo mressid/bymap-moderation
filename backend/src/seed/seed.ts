@@ -9,6 +9,7 @@ import { Post } from '../models/Post';
 import { Report } from '../models/Report';
 import { DAY_MS as DAY, HOUR_MS as HOUR, MONGO_SERVER_SELECTION_TIMEOUT_MS, REASONS, SEED_BCRYPT_ROUNDS } from '../constants';
 import { AuditLog } from '../models/AuditLog';
+import { isClosed, isRegularUser, isRemovePost, isStaff, isSuspendAuthor, isWarnAuthor } from '../utils/predicates';
 
 // Synthetic data only. Same seed => same dataset on every machine.
 faker.seed(42);
@@ -66,8 +67,8 @@ export async function runSeed() {
   ]);
 
   const users = await createUsers();
-  const staff = users.filter((u) => u.role !== 'user');
-  const regulars = users.filter((u) => u.role === 'user');
+  const staff = users.filter(isStaff);
+  const regulars = users.filter(isRegularUser);
   const zones = await createCitiesAndZones();
   const cityOfZone = new Map(zones.map((z) => [String(z._id), z.city]));
 
@@ -97,7 +98,7 @@ export async function runSeed() {
     if (!faker.datatype.boolean(0.55)) continue;
     const action = pick(['dismiss', 'remove_post', 'warn_author', 'suspend_author'] as const);
     // only an admin may suspend (same rule as the API)
-    const by = action === 'suspend_author' ? staff[0] : pick(staff);
+    const by = isSuspendAuthor(action) ? staff[0] : pick(staff);
     const postReports = reports.filter((r) => r.post.equals(post._id));
     const lastCreated = Math.max(...postReports.map((r) => r.createdAt.getTime()));
     const at = new Date(Math.min(lastCreated + faker.number.int({ min: HOUR, max: 72 * HOUR }), now - 60000));
@@ -108,9 +109,9 @@ export async function runSeed() {
       r.closedAt = at;
       r.decision = { action, reason, by: by._id, at };
     }
-    if (action === 'remove_post') await Post.updateOne({ _id: post._id }, { status: 'removed' });
-    if (action === 'warn_author') await User.updateOne({ _id: post.author }, { status: 'warned', $inc: { warnings: 1 } });
-    if (action === 'suspend_author') await User.updateOne({ _id: post.author }, { status: 'suspended' });
+    if (isRemovePost(action)) await Post.updateOne({ _id: post._id }, { status: 'removed' });
+    if (isWarnAuthor(action)) await User.updateOne({ _id: post.author }, { status: 'warned', $inc: { warnings: 1 } });
+    if (isSuspendAuthor(action)) await User.updateOne({ _id: post.author }, { status: 'suspended' });
 
     auditEntries.push({
       actor: by._id,
@@ -127,7 +128,7 @@ export async function runSeed() {
   await Report.insertMany(reports);
   await AuditLog.insertMany(auditEntries);
 
-  const closed = reports.filter((r) => r.status === 'closed').length;
+  const closed = reports.filter(isClosed).length;
   console.log(
     `Seeded: ${Object.keys(CITIES).length} cities, ${zones.length} zones, ${users.length} users, ` +
       `${posts.length} posts, ${reports.length} reports (${closed} closed), ${auditEntries.length} audit entries`,

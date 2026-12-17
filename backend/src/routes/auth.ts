@@ -6,6 +6,7 @@ import { config } from '../config';
 import { User } from '../models/User';
 import { asyncHandler, HttpError } from '../middleware/errors';
 import { logAction } from '../services/audit';
+import { isRegularUser } from '../utils/predicates';
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -26,7 +27,7 @@ authRouter.post(
     if (!user || !ok) throw new HttpError(401, 'Invalid credentials');
 
     // The console is for staff only; plain users have no access.
-    if (user.role === 'user') throw new HttpError(403, 'This account cannot use the console');
+    if (isRegularUser(user)) throw new HttpError(403, 'This account cannot use the console');
 
     const token = jwt.sign({ role: user.role }, config.jwtSecret, {
       subject: String(user._id),

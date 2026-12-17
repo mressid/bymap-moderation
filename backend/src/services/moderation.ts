@@ -3,6 +3,7 @@ import { Post } from '../models/Post';
 import { User } from '../models/User';
 import { HttpError } from '../middleware/errors';
 import { DecideInput } from '../types';
+import { isAdmin, isDismiss, isRegularUser, isRemovePost, isSuspendAuthor, isSuspended, isWarnAuthor } from '../utils/predicates';
 import { logAction } from './audit';
 
 /**
@@ -18,7 +19,7 @@ import { logAction } from './audit';
  * step 2 is the atomic guard, the other steps are idempotent updates (see README, known limits).
  */
 export async function decideReport({ reportId, actor, action, reason }: DecideInput) {
-  if (action === 'suspend_author' && actor.role !== 'admin') {
+  if (isSuspendAuthor(action) && !isAdmin(actor)) {
     throw new HttpError(403, 'Only an admin can suspend an account');
   }
 
@@ -28,7 +29,7 @@ export async function decideReport({ reportId, actor, action, reason }: DecideIn
   if (!post) throw new HttpError(404, 'Post not found');
   const author = await User.findById(post.author);
   if (!author) throw new HttpError(404, 'Author not found');
-  if (author.role !== 'user' && action !== 'dismiss') {
+  if (!isRegularUser(author) && !isDismiss(action)) {
     throw new HttpError(409, 'Staff accounts cannot be sanctioned through a report');
   }
 
@@ -48,19 +49,19 @@ export async function decideReport({ reportId, actor, action, reason }: DecideIn
   if (!claimed) throw new HttpError(409, 'Report is already closed');
 
   // Step 3: effect on the post or its author.
-  if (action === 'remove_post') {
+  if (isRemovePost(action)) {
     await Post.updateOne({ _id: post._id }, { status: 'removed' });
-  } else if (action === 'warn_author') {
+  } else if (isWarnAuthor(action)) {
     // a suspended author stays suspended
-    const status = author.status === 'suspended' ? 'suspended' : 'warned';
+    const status = isSuspended(author) ? 'suspended' : 'warned';
     await User.updateOne({ _id: author._id }, { status, $inc: { warnings: 1 } });
-  } else if (action === 'suspend_author') {
+  } else if (isSuspendAuthor(action)) {
     await User.updateOne({ _id: author._id }, { status: 'suspended' });
   }
 
   // Step 4: a decision on the post closes all its other open reports.
   let closedSiblingIds: string[] = [];
-  if (action !== 'dismiss') {
+  if (!isDismiss(action)) {
     const siblings = await Report.find({ post: post._id, status: 'open' }).select('_id').lean();
     closedSiblingIds = siblings.map((s) => String(s._id));
     await Report.updateMany({ _id: { $in: siblings.map((s) => s._id) }, status: 'open' }, { status: 'closed', closedAt: at, decision });
