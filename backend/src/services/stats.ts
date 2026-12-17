@@ -18,9 +18,19 @@ export async function getStats(days: number) {
   });
   const closedInWindow = { status: 'closed', closedAt: { $gte: since } };
 
-  const [receivedByDay, processedByDay, receivedByCity, processedByCity, overall, cities] = await Promise.all([
+  const [receivedByDay, processedByDay, receivedByCity, processedByCity, overall, cities, openCount, oldestOpen] =
+    await Promise.all([
     Report.aggregate([{ $match: { createdAt: { $gte: since } } }, perDayStage('createdAt')]),
-    Report.aggregate([{ $match: closedInWindow }, perDayStage('closedAt')]),
+    Report.aggregate([
+      { $match: closedInWindow },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$closedAt', timezone: TZ } },
+          n: { $sum: 1 },
+          avgMs: { $avg: { $subtract: ['$closedAt', '$createdAt'] } }, // mean handling time of that day
+        },
+      },
+    ]),
     Report.aggregate([{ $match: { createdAt: { $gte: since } } }, { $group: { _id: '$city', n: { $sum: 1 } } }]),
     Report.aggregate([
       { $match: closedInWindow },
@@ -32,16 +42,25 @@ export async function getStats(days: number) {
       { $group: { _id: null, avgMs: { $avg: { $subtract: ['$closedAt', '$createdAt'] } } } },
     ]),
     City.find().sort({ name: 1 }).lean(),
+    // open backlog right now (not limited to the window), for the dashboard cards
+    Report.countDocuments({ status: 'open' }),
+    Report.findOne({ status: 'open' }).sort({ createdAt: 1 }).select('createdAt').lean(),
   ]);
 
   const toMap = (rows: { _id: unknown; n: number }[]) => new Map(rows.map((r) => [String(r._id), r.n]));
   const received = toMap(receivedByDay);
-  const processed = toMap(processedByDay);
+  const processed = new Map(processedByDay.map((r) => [String(r._id), r]));
 
   // One row per day, oldest first, including days with no activity.
   const perDay = Array.from({ length: days + 1 }, (_, i) => {
     const date = dayKey(new Date(now.getTime() - (days - i) * DAY));
-    return { date, received: received.get(date) ?? 0, processed: processed.get(date) ?? 0 };
+    const p = processed.get(date);
+    return {
+      date,
+      received: received.get(date) ?? 0,
+      processed: p?.n ?? 0,
+      meanHandlingHours: p ? round1(p.avgMs / HOUR) : null,
+    };
   });
 
   const recCity = toMap(receivedByCity);
@@ -64,6 +83,7 @@ export async function getStats(days: number) {
       processed: perDay.reduce((s, d) => s + d.processed, 0),
     },
     meanHandlingHours: overall[0] ? round1(overall[0].avgMs / HOUR) : null, // null = nothing processed yet
+    open: { count: openCount, oldestAt: oldestOpen?.createdAt ?? null },
     perDay,
     perCity,
   };

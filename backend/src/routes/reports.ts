@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { Post } from '../models/Post';
 import { Report, ACTIONS, REASONS, REPORT_STATUSES } from '../models/Report';
 import { asyncHandler, HttpError } from '../middleware/errors';
 import { requireAuth } from '../middleware/auth';
@@ -15,6 +16,7 @@ const listSchema = paginationSchema.extend({
   status: z.enum(REPORT_STATUSES).optional(),
   reason: z.enum(REASONS).optional(),
   city: objectIdSchema.optional(),
+  q: z.string().trim().min(1).max(100).optional(), // search words in the post text
 });
 
 const decisionSchema = z.object({
@@ -27,10 +29,16 @@ const decisionSchema = z.object({
 reportsRouter.get(
   '/',
   asyncHandler(async (req, res) => {
-    const { page, limit, ...filters } = listSchema.parse(req.query);
+    const { page, limit, q, ...filters } = listSchema.parse(req.query);
     const p = { page, limit };
     // undefined filters are simply ignored by the query below
-    const query = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== undefined));
+    const query: Record<string, unknown> = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== undefined));
+
+    // Search: find the posts matching the words (text index), then keep the reports on those posts.
+    if (q) {
+      const posts = await Post.find({ $text: { $search: q } }).select('_id').limit(1000).lean();
+      query.post = { $in: posts.map((x) => x._id) };
+    }
 
     const [items, total] = await Promise.all([
       Report.find(query)

@@ -30,5 +30,9 @@ const reportSchema = new Schema(
   { timestamps: { createdAt: true, updatedAt: false } },
 );
 
+// The queue always filters on status and sorts oldest first: this index serves both
+// (and the keyset _id keeps pages stable), so listing stays fast as reports pile up.
+reportSchema.index({ status: 1, createdAt: 1, _id: 1 });
+
 export type ReportDoc = InferSchemaType<typeof reportSchema>;
 export const Report = model('Report', reportSchema);

@@ -12,5 +12,8 @@ const postSchema = new Schema(
   { timestamps: true },
 );
 
+// Full-text index: lets the queue search posts by word without scanning every document.
+postSchema.index({ text: 'text' });
+
 export type PostDoc = InferSchemaType<typeof postSchema>;
 export const Post = model('Post', postSchema);
