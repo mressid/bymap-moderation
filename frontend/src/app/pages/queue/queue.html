@@ -91,7 +91,7 @@
         } @else {
         @for (r of items(); track r._id) {
           <tr class="clickable row-in" [style.--i]="$index" (click)="open(r._id)">
-            <td class="nowrap">{{ r.createdAt | fdate }}</td>
+            <td class="nowrap">{{ r.createdAt | fdate: 'short' }}</td>
             <td class="post-cell">{{ r.post.text }}</td>
             <td><span class="chip {{ r.reason }}">{{ 'reason.' + r.reason | t }}</span></td>
             <td>{{ r.city.name }}</td>

@@ -62,7 +62,9 @@ tbody tr.clickable { cursor: pointer; &:hover { background: var(--surface-2); } 
 td.muted, .muted { color: var(--text-muted); }
 td.nowrap { white-space: nowrap; }
 td.empty { text-align: center; color: var(--text-muted); padding: 2.5rem 1rem; }
-.post-cell { max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+// The post column takes the space that is left and is cut with an ellipsis, so the table never needs a horizontal scroll.
+.post-cell { width: 100%; max-width: 0; min-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1600px) { th, td { padding-left: 0.7rem; padding-right: 0.7rem; } }
 tbody.loading { opacity: 0.55; transition: opacity 0.15s; }
 td.actions-cell { text-align: right; white-space: nowrap; }
 .row-link { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 600; text-decoration: none; }
@@ -124,7 +126,7 @@ dl.kv dd { margin: 0; font-weight: 500; }
 
 // ---- audit -------------------------------------------------------------------------
 details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
-pre { margin: 0.5rem 0 0; padding: 0.6rem; border-radius: 8px; background: var(--surface-2); font-size: 0.75rem; white-space: pre-wrap; max-width: 420px; }
+pre { margin: 0.5rem 0 0; padding: 0.6rem; border-radius: 8px; background: var(--surface-2); font-size: 0.75rem; white-space: pre-wrap; max-width: 320px; overflow-wrap: anywhere; }
 
 // ---- motion ----------------------------------------------------------------------
 // Everything below is switched off for users who asked their system for reduced motion.
@@ -233,7 +235,9 @@ tr.skel-row td { padding-top: 0.95rem; padding-bottom: 0.95rem; }
 .subhead { margin: 1rem 0 0.4rem; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 .slot-list { display: flex; flex-direction: column; gap: 0.35rem; max-height: 260px; overflow-y: auto; padding-right: 0.3rem; }
 .slot-row { display: grid; grid-template-columns: 150px 1fr 40px; align-items: center; gap: 0.7rem; font-size: 0.85rem; strong { text-align: right; } .meter-bar { min-width: 0; } }
-.clamp-1 { font-size: 0.8rem; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clamp-1 { font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+// first column of a table that takes the space left and is cut with an ellipsis (no horizontal scroll)
+td.grow { width: 100%; max-width: 0; min-width: 150px; strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 a.btn { text-decoration: none; width: 100%; }
 .check { display: flex; align-items: center; gap: 0.55rem; font-size: 0.9rem; cursor: pointer; input { width: 16px; height: 16px; accent-color: var(--accent); } }
 .seed-row { display: flex; align-items: flex-end; gap: 0.6rem; .field { flex: 1; } }

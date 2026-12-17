@@ -32,10 +32,10 @@
         } @else {
         @for (e of items(); track e._id) {
           <tr class="row-in" [style.--i]="$index">
-            <td class="nowrap">{{ e.at | fdate }}</td>
+            <td class="nowrap">{{ e.at | fdate: 'short' }}</td>
             <td>{{ e.actor.email }}</td>
             <td><span class="chip other">{{ 'audit.action.' + e.action | t }}</span></td>
-            <td class="muted nowrap">{{ 'audit.target.' + e.targetType | t }} · {{ e.targetId.slice(-6) }}</td>
+            <td class="muted">{{ 'audit.target.' + e.targetType | t }} · {{ e.targetId.slice(-6) }}</td>
             <td>{{ e.reason ?? '' }}</td>
             <td>
               @if (e.before || e.after) {

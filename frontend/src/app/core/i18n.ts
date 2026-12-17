@@ -48,9 +48,11 @@ export class I18n {
   }
 
   /** Date formatted for the current language, e.g. "17 déc. 2026, 21:57". */
-  date(value: string | Date, style: 'datetime' | 'date' | 'day' = 'datetime', timeZone?: string): string {
+  date(value: string | Date, style: 'datetime' | 'short' | 'date' | 'day' = 'datetime', timeZone?: string): string {
     const options: Intl.DateTimeFormatOptions =
-      style === 'datetime'
+      style === 'short'
+        ? { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }
+        : style === 'datetime'
         ? { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }
         : style === 'date'
           ? { day: '2-digit', month: 'short', year: 'numeric' }
@@ -73,7 +75,7 @@ export class TPipe implements PipeTransform {
 @Pipe({ name: 'fdate', pure: false })
 export class FDatePipe implements PipeTransform {
   private i18n = inject(I18n);
-  transform(value: string | Date, style: 'datetime' | 'date' | 'day' = 'datetime', timeZone?: string) {
+  transform(value: string | Date, style: 'datetime' | 'short' | 'date' | 'day' = 'datetime', timeZone?: string) {
     return this.i18n.date(value, style, timeZone);
   }
 }

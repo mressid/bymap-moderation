@@ -148,7 +148,7 @@
       <tbody>
         @for (c of history(); track c._id) {
           <tr class="row-in" [style.--i]="$index">
-            <td><strong>{{ c.name }}</strong><div class="muted clamp-1">{{ c.message }}</div></td>
+            <td class="grow"><strong>{{ c.name }}</strong><div class="muted clamp-1">{{ c.message }}</div></td>
             <td>{{ targetLabel(c) }}</td>
             <td class="nowrap">{{ c.startAt | fdate: 'datetime' : tz }}</td>
             <td>{{ c.plan.scheduled }}</td>
