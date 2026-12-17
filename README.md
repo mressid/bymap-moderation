@@ -4,6 +4,14 @@ Mini web console to process user reports on posts: a moderation queue, decisions
 an append-only audit log and statistics.
 Node.js / Express + MongoDB (Mongoose) + Angular. All data is synthetic.
 
+## Demo
+
+![Demo of the console](docs/demo.gif)
+
+A 30-second tour: the moderation queue in table and cards view, search and quick filters, a decision in three clicks (open a
+report, choose an action, confirm with a written reason), the statistics page, the campaign send plan for a city (quiet hours,
+control group), the audit log showing the decision that was just made, and the interface in French with the light theme.
+
 ## Install
 
 **Prerequisites:** Node.js **22.22+** (Angular 22 requirement; the API alone runs on Node 20), npm, Docker (or a local MongoDB 6+).
@@ -41,7 +49,7 @@ The API runs from a built image: after changing backend code, run `docker compos
 otherwise the container keeps serving the old code (the UI then fails on fields the old API does not return).
 
 **Tests:** `cd backend && npm test` (needs no database: tests start an in-memory MongoDB; the first run downloads
-the MongoDB binary once, about 140 MB).
+the MongoDB binary once, about 175 MB).
 
 ## Demo accounts
 

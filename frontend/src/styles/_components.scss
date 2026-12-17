@@ -240,4 +240,4 @@ tr.skel-row td { padding-top: 0.95rem; padding-bottom: 0.95rem; }
 td.grow { width: 100%; max-width: 0; min-width: 150px; strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 a.btn { text-decoration: none; width: 100%; }
 .check { display: flex; align-items: center; gap: 0.55rem; font-size: 0.9rem; cursor: pointer; input { width: 16px; height: 16px; accent-color: var(--accent); } }
-.seed-row { display: flex; align-items: flex-end; gap: 0.6rem; .field { flex: 1; } }
+.seed-row { display: flex; align-items: flex-end; gap: 0.6rem; .field { flex: 1; min-width: 0; } input { width: 100%; min-width: 0; } .btn { flex: none; } }

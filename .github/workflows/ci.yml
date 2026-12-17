@@ -23,7 +23,7 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      # the tests start an in-memory MongoDB: keep its binary (about 140 MB) between runs
+      # the tests start an in-memory MongoDB: keep its binary (about 175 MB) between runs
       - uses: actions/cache@v4
         with:
           path: ~/.cache/mongodb-binaries

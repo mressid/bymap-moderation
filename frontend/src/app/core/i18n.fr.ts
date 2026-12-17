@@ -14,7 +14,7 @@ export const FR: Record<TextKey, string> = {
   'nav.section.workspace': 'Espace de travail',
   'nav.section.support': 'Support',
   'nav.campaigns': 'Campagnes',
-  'nav.zones': 'Zones et villes',
+  'nav.zones': 'Zones',
   'nav.rules': 'Règles',
   'nav.team': 'Équipe',
   'nav.users': 'Utilisateurs',
