@@ -265,6 +265,20 @@ The test users get a random password generated at every run.
 I used **Claude Code** (Anthropic's CLI assistant) as a pair-programming tool, working step by step in the order of the
 brief: models and seed → auth → reports and decisions → statistics → Angular UI → README.
 
+**How AI made development faster, and why everything is reviewed.** AI removes most of the typing: a first version of a
+model, a route with its validation, a test file or an Angular page appears in a few minutes, and repetitive work (French
+and English texts, styles, test fixtures, renaming across many files) takes seconds instead of hours. That time went back
+into the parts that need thinking: the decision rules, who may do what, the 2-per-24-hour cap of the campaigns. But speed
+moves the risk to the review. AI code looks correct and is sometimes wrong, so nothing was kept until it had been run, and
+this project has real examples: a model that was never registered made the report page crash while the tests passed, the
+first version of the minimum loading delay froze every request, the `.env` file was read from the wrong folder, and a
+stale Docker image served old code. Each was found by running the application, reading the error and writing a test, not
+by trusting the answer. The working rules were therefore: small steps, each one explained; tests for the rules that matter
+(permissions, mandatory reason, quiet hours, the cap); a manual check in the browser and from a clean clone; extra care on
+security code (roles, validation, password hashing, no secrets in the repository); and every ambiguous choice written down
+so it can be explained and defended. AI is a fast pair-programming partner, not the author: the person who submits the
+work decides, verifies and remains responsible for every line.
+
 **What Claude Code did**
 - Wrote the first version of the models, the seed script, the routes, services, middleware and tests, and the Angular
   pages, and explained each step as it went.
