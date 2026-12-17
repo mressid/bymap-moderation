@@ -1,0 +1,148 @@
+import mongoose, { Types } from 'mongoose';
+import bcrypt from 'bcryptjs';
+import { faker } from '@faker-js/faker';
+import { config } from '../config';
+import { City } from '../models/City';
+import { Zone } from '../models/Zone';
+import { User } from '../models/User';
+import { Post } from '../models/Post';
+import { Report, REASONS } from '../models/Report';
+import { AuditLog } from '../models/AuditLog';
+
+// Synthetic data only. Same seed => same dataset on every machine.
+faker.seed(42);
+
+export const DEMO_PASSWORD = 'Demo1234!';
+const DAY = 24 * 3600 * 1000;
+const HOUR = 3600 * 1000;
+
+const CITIES: Record<string, string[]> = {
+  Tunis: ['Lac 1', 'La Marsa', 'Bardo', 'El Menzah'],
+  Sfax: ['Sfax Centre', 'Sakiet Ezzit', 'Sakiet Eddaier'],
+  Sousse: ['Sousse Medina', 'Khezama', 'Sahloul'],
+};
+
+const pick = <T>(items: readonly T[]): T => faker.helpers.arrayElement(items);
+
+async function createUsers() {
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  // 1 admin + 2 moderators + 47 regular users = 50 users
+  const accounts = [
+    { email: 'admin@demo.test', role: 'admin' },
+    { email: 'moderator1@demo.test', role: 'moderator' },
+    { email: 'moderator2@demo.test', role: 'moderator' },
+    ...Array.from({ length: 47 }, (_, i) => ({ email: `user${i + 1}@demo.test`, role: 'user' })),
+  ];
+  return User.insertMany(accounts.map((a) => ({ ...a, passwordHash })));
+}
+
+async function createCitiesAndZones() {
+  const zones = [];
+  for (const [cityName, zoneNames] of Object.entries(CITIES)) {
+    const city = await City.create({ name: cityName });
+    for (const name of zoneNames) zones.push(await Zone.create({ name, city: city._id }));
+  }
+  return zones; // 10 zones
+}
+
+function buildPosts(authors: { _id: Types.ObjectId }[], zones: { _id: Types.ObjectId }[], now: number) {
+  return Array.from({ length: 200 }, () => ({
+    author: pick(authors)._id,
+    zone: pick(zones)._id,
+    text: faker.lorem.sentences({ min: 1, max: 3 }),
+    createdAt: new Date(now - faker.number.int({ min: 0, max: 40 * DAY })),
+  }));
+}
+
+export async function runSeed() {
+  const now = Date.now();
+  // Start from a clean database (dev only: this wipes every collection).
+  await Promise.all([
+    City.deleteMany({}),
+    Zone.deleteMany({}),
+    User.deleteMany({}),
+    Post.deleteMany({}),
+    Report.deleteMany({}),
+    AuditLog.deleteMany({}),
+  ]);
+
+  const users = await createUsers();
+  const staff = users.filter((u) => u.role !== 'user');
+  const regulars = users.filter((u) => u.role === 'user');
+  const zones = await createCitiesAndZones();
+  const cityOfZone = new Map(zones.map((z) => [String(z._id), z.city]));
+
+  const posts = await Post.insertMany(buildPosts(regulars, zones, now));
+
+  // 60 reports on 45 distinct posts (so some posts get several reports), spread over the last 30 days.
+  const reportedPosts = faker.helpers.shuffle([...posts]).slice(0, 45);
+  const reports = Array.from({ length: 60 }, (_, i) => {
+    const post = i < 45 ? reportedPosts[i] : pick(reportedPosts);
+    const earliest = Math.max(post.createdAt.getTime(), now - 30 * DAY);
+    return {
+      post: post._id,
+      reporter: pick(regulars.filter((u) => !u._id.equals(post.author)))._id,
+      city: cityOfZone.get(String(post.zone))!,
+      reason: REASONS[i % REASONS.length], // guarantees every reason is present
+      status: 'open' as 'open' | 'closed',
+      createdAt: new Date(faker.number.int({ min: earliest, max: now - HOUR })),
+      decision: undefined as any,
+      closedAt: undefined as Date | undefined,
+    };
+  });
+
+  // Decide ~55% of the reported posts. A decision closes every report of that post.
+  const auditEntries: any[] = [];
+  for (const post of reportedPosts) {
+    if (!faker.datatype.boolean(0.55)) continue;
+    const action = pick(['dismiss', 'remove_post', 'warn_author', 'suspend_author'] as const);
+    // only an admin may suspend (same rule as the API)
+    const by = action === 'suspend_author' ? staff[0] : pick(staff);
+    const postReports = reports.filter((r) => r.post.equals(post._id));
+    const lastCreated = Math.max(...postReports.map((r) => r.createdAt.getTime()));
+    const at = new Date(Math.min(lastCreated + faker.number.int({ min: HOUR, max: 72 * HOUR }), now - 60000));
+    const reason = `Seed decision: ${action}`;
+
+    for (const r of postReports) {
+      r.status = 'closed';
+      r.closedAt = at;
+      r.decision = { action, reason, by: by._id, at };
+    }
+    if (action === 'remove_post') await Post.updateOne({ _id: post._id }, { status: 'removed' });
+    if (action === 'warn_author') await User.updateOne({ _id: post.author }, { status: 'warned', $inc: { warnings: 1 } });
+    if (action === 'suspend_author') await User.updateOne({ _id: post.author }, { status: 'suspended' });
+
+    auditEntries.push({
+      actor: by._id,
+      action: 'report.decide',
+      targetType: 'post',
+      targetId: post._id,
+      reason,
+      before: { reportsOpen: postReports.length },
+      after: { reportsClosed: postReports.length, action },
+      at,
+    });
+  }
+
+  await Report.insertMany(reports);
+  await AuditLog.insertMany(auditEntries);
+
+  const closed = reports.filter((r) => r.status === 'closed').length;
+  console.log(
+    `Seeded: ${Object.keys(CITIES).length} cities, ${zones.length} zones, ${users.length} users, ` +
+      `${posts.length} posts, ${reports.length} reports (${closed} closed), ${auditEntries.length} audit entries`,
+  );
+  console.log(`Demo password for every account: ${DEMO_PASSWORD}`);
+}
+
+// Run only when called as a script (npm run seed), not when imported by tests.
+if (require.main === module) {
+  mongoose
+    .connect(config.mongoUri)
+    .then(runSeed)
+    .then(() => mongoose.disconnect())
+    .catch((e) => {
+      console.error(e);
+      process.exit(1);
+    });
+}
