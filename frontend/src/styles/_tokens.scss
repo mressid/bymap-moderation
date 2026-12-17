@@ -20,12 +20,12 @@
   --chart-b: #ef6a1d;
 
   // chips: soft backgrounds and muted text, so they do not compete with the data
-  --spam-bg: #fbf4e8; --spam-fg: #94702f;
-  --scam-bg: #fbeeed; --scam-fg: #a5524a;
-  --hateful-bg: #f4f0fa; --hateful-fg: #7c63ad;
-  --other-bg: #f1f3f6; --other-fg: #66707f;
-  --open-bg: rgba(239, 106, 29, 0.09); --open-fg: #b0602b;
-  --closed-bg: #edf6f2; --closed-fg: #4a8a72;
+  --spam-bg: #fcf8f0; --spam-fg: #8c7040;
+  --scam-bg: #fcf4f3; --scam-fg: #9b5d57;
+  --hateful-bg: #f7f4fb; --hateful-fg: #7d6fa5;
+  --other-bg: #f4f5f7; --other-fg: #6b7480;
+  --open-fg: #d9803f; // dot colours of the status chips
+  --closed-fg: #4f9a7e;
 }
 
 :root[data-theme='dark'] {
@@ -46,10 +46,10 @@
   --chart-a: #6f8be0;
   --chart-b: #ff7f3f;
 
-  --spam-bg: rgba(255, 176, 64, 0.09); --spam-fg: #d4b283;
-  --scam-bg: rgba(255, 99, 82, 0.1); --scam-fg: #dc9a92;
-  --hateful-bg: rgba(167, 128, 255, 0.1); --hateful-fg: #b9a9de;
-  --other-bg: rgba(160, 172, 190, 0.1); --other-fg: #a1abba;
-  --open-bg: rgba(255, 127, 63, 0.11); --open-fg: #df9d78;
-  --closed-bg: rgba(62, 207, 155, 0.1); --closed-fg: #7dc2a5;
+  --spam-bg: rgba(255, 176, 64, 0.06); --spam-fg: #c9ab80;
+  --scam-bg: rgba(255, 99, 82, 0.07); --scam-fg: #d39a92;
+  --hateful-bg: rgba(167, 128, 255, 0.07); --hateful-fg: #b3a6d6;
+  --other-bg: rgba(160, 172, 190, 0.07); --other-fg: #9ca6b4;
+  --open-fg: #ec9566;
+  --closed-fg: #6fc2a1;
 }
