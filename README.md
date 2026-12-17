@@ -21,7 +21,7 @@ npm install
 npm run seed                    # wipes the database and loads the demo data
 npm run dev
 
-# 4. UI (http://localhost:4200) — in another terminal
+# 4. UI (http://localhost:4200), in another terminal
 cd frontend
 npm install
 npm start                       # /api is proxied to localhost:3000
@@ -197,7 +197,7 @@ brief: models and seed → auth → reports and decisions → statistics → Ang
 - Found a configuration mistake in the starter: `.env` was documented at the repo root but loaded from `backend/`.
 - Added a `.dockerignore` after noticing the image would otherwise copy the host's `node_modules`.
 
-**What I verified and changed** *(to be completed by Amine before submission — only he can state this)*
+**What I verified and changed** *(to be completed by Amine before submission, only he can state this)*
 - TODO: which parts I read and can explain, which choices I made or changed (for example the `dismiss` rule and the
   denormalized `city`), what I ran and checked myself, what I would still change.
 

@@ -4,7 +4,7 @@ import { Icon } from './icon';
 
 export const PAGE_SIZES = [10, 25, 50];
 
-// Pagination bar: "1–25 of 140", rows per page, and numbered pages (1 … 4 5 6 … 20).
+// Pagination bar: "1-25 of 140", rows per page, and numbered pages (1 … 4 5 6 … 20).
 // The parent owns page and limit and reloads from the server on change.
 @Component({
   selector: 'app-pager',

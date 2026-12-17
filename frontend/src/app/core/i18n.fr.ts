@@ -39,7 +39,7 @@ export const FR: Record<TextKey, string> = {
   'common.loading': 'Chargement…',
   'common.all': 'Tous',
   'common.clear': 'Réinitialiser les filtres',
-  'common.none': '–',
+  'common.none': '-',
   'error.generic': 'Une erreur est survenue. Veuillez réessayer.',
   'error.invalid': 'Saisie invalide.',
   'error.forbidden': "Vous n'avez pas le droit d'effectuer cette action.",
@@ -86,7 +86,7 @@ export const FR: Record<TextKey, string> = {
   'col.status': 'Statut',
   'col.time': 'Attente / traité en',
 
-  'pager.range': '{from}–{to} sur {total}',
+  'pager.range': '{from}-{to} sur {total}',
   'pager.perPage': 'Lignes par page',
   'pager.prev': 'Page précédente',
   'pager.next': 'Page suivante',

@@ -37,7 +37,7 @@ export const EN = {
   'common.loading': 'Loading…',
   'common.all': 'All',
   'common.clear': 'Clear filters',
-  'common.none': '–',
+  'common.none': '-',
   'error.generic': 'Something went wrong. Please try again.',
   'error.invalid': 'Invalid input.',
   'error.forbidden': 'You are not allowed to do this.',
@@ -84,7 +84,7 @@ export const EN = {
   'col.status': 'Status',
   'col.time': 'Waiting / handled in',
 
-  'pager.range': '{from}–{to} of {total}',
+  'pager.range': '{from}-{to} of {total}',
   'pager.perPage': 'Rows per page',
   'pager.prev': 'Previous page',
   'pager.next': 'Next page',
