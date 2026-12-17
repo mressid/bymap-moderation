@@ -1,18 +1,51 @@
 @if (auth.user(); as user) {
-  <header class="topbar">
-    <strong>ByMap Moderation</strong>
-    <nav>
-      <a routerLink="/queue" routerLinkActive="active">Queue</a>
-      <a routerLink="/stats" routerLinkActive="active">Statistics</a>
-      @if (auth.isAdmin()) {
-        <a routerLink="/audit" routerLinkActive="active">Audit log</a>
-      }
-    </nav>
-    <span class="spacer"></span>
-    <span class="who">{{ user.email }} <span class="badge">{{ user.role }}</span></span>
-    <button type="button" (click)="auth.logout()">Log out</button>
-  </header>
-}
-<main>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">B</div>
+        <div>
+          <div class="brand-name">ByMap</div>
+          <div class="brand-sub">Moderation</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-section">{{ 'nav.section.moderation' | t }}</div>
+        <a class="nav-link" routerLink="/queue" routerLinkActive="active" [attr.title]="'nav.queue' | t">
+          <app-icon name="queue" /><span>{{ 'nav.queue' | t }}</span>
+        </a>
+        <a class="nav-link" routerLink="/stats" routerLinkActive="active" [attr.title]="'nav.stats' | t">
+          <app-icon name="chart" /><span>{{ 'nav.stats' | t }}</span>
+        </a>
+        @if (auth.isAdmin()) {
+          <div class="nav-section">{{ 'nav.section.admin' | t }}</div>
+          <a class="nav-link" routerLink="/audit" routerLinkActive="active" [attr.title]="'nav.audit' | t">
+            <app-icon name="shield" /><span>{{ 'nav.audit' | t }}</span>
+          </a>
+        }
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="avatar">{{ user.email.charAt(0) }}</div>
+          <div class="user-meta">
+            <div class="user-email" [attr.title]="user.email">{{ user.email }}</div>
+            <div class="user-role">{{ 'role.' + user.role | t }}</div>
+          </div>
+        </div>
+        <div class="footer-actions">
+          <app-prefs />
+          <button type="button" class="icon-btn" [attr.title]="'nav.logout' | t" [attr.aria-label]="'nav.logout' | t" (click)="auth.logout()">
+            <app-icon name="logout" />
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+} @else {
   <router-outlet />
-</main>
+}

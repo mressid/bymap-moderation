@@ -1,0 +1,54 @@
+// Design tokens. Every colour in the app comes from these variables;
+// the dark theme only redefines them (the ThemeService sets data-theme on <html>).
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-2: #f7f8fa;
+  --border: #e6e8ec;
+  --text: #1b2128;
+  --text-muted: #6b7480;
+  --accent: #ef6a1d;
+  --accent-soft: rgba(239, 106, 29, 0.14);
+  --accent-contrast: #ffffff;
+  --good: #12805c;
+  --bad: #c4321c;
+  --focus: rgba(239, 106, 29, 0.35);
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --chart-a: #8ea7e9;
+  --chart-b: #ef6a1d;
+
+  --spam-bg: #fff1dc; --spam-fg: #a85a00;
+  --scam-bg: #fde4e1; --scam-fg: #b42318;
+  --hateful-bg: #f1e8fd; --hateful-fg: #6a3fc0;
+  --other-bg: #eceff3; --other-fg: #4b5563;
+  --open-bg: rgba(239, 106, 29, 0.14); --open-fg: #b94a0a;
+  --closed-bg: #e4f4ee; --closed-fg: #12805c;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e1115;
+  --surface: #161a20;
+  --surface-2: #1c2128;
+  --border: #272e38;
+  --text: #e7eaef;
+  --text-muted: #8d97a6;
+  --accent: #ff7f3f;
+  --accent-soft: rgba(255, 127, 63, 0.2);
+  --accent-contrast: #1a1006;
+  --good: #3ecf9b;
+  --bad: #ff7a66;
+  --focus: rgba(255, 127, 63, 0.4);
+  --shadow: none;
+  --chart-a: #6f8be0;
+  --chart-b: #ff7f3f;
+
+  --spam-bg: rgba(255, 176, 64, 0.16); --spam-fg: #ffc266;
+  --scam-bg: rgba(255, 99, 82, 0.18); --scam-fg: #ff8f80;
+  --hateful-bg: rgba(167, 128, 255, 0.18); --hateful-fg: #c3a8ff;
+  --other-bg: rgba(160, 172, 190, 0.16); --other-fg: #b6c0cf;
+  --open-bg: rgba(255, 127, 63, 0.2); --open-fg: #ff9b66;
+  --closed-bg: rgba(62, 207, 155, 0.16); --closed-fg: #5fdcae;
+}

@@ -1,65 +1,79 @@
-<p><a routerLink="/queue">← Back to the queue</a></p>
+<a class="back-link" routerLink="/queue"><app-icon name="arrow-left" /> {{ 'detail.back' | t }}</a>
 
-@if (error()) {
-  <p class="error">{{ error() }}</p>
+@if (errorKey()) {
+  <p class="error" style="margin-left: 0">{{ errorKey() | t }}</p>
 }
 
 @if (report(); as r) {
-  <h1>Report <span class="tag {{ r.reason }}">{{ r.reason }}</span></h1>
+  <div class="page-head">
+    <h1>{{ 'detail.title' | t }}</h1>
+    <span class="chip {{ r.reason }}">{{ 'reason.' + r.reason | t }}</span>
+    <span class="chip {{ r.status }}">{{ 'status.' + r.status | t }}</span>
+  </div>
 
-  <div class="grid">
+  <div class="detail-grid">
     <section class="card">
-      <h2>Post</h2>
+      <h2>{{ 'detail.post' | t }}</h2>
       <blockquote>{{ r.post.text }}</blockquote>
-      <dl>
-        <dt>Post status</dt><dd>{{ r.post.status }}</dd>
-        <dt>Zone / city</dt><dd>{{ r.post.zone.name }} / {{ r.city.name }}</dd>
-        <dt>Posted</dt><dd>{{ r.post.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
-        <dt>Author</dt>
-        <dd>{{ r.post.author.email }} ({{ r.post.author.status }}, {{ r.post.author.warnings }} warning(s))</dd>
+      <dl class="kv">
+        <dt>{{ 'detail.author' | t }}</dt>
+        <dd>
+          {{ r.post.author.email }}
+          <span class="chip {{ r.post.author.status }}">{{ 'userStatus.' + r.post.author.status | t }}</span>
+          <span class="muted"> · {{ 'detail.warnings' | t: { n: r.post.author.warnings } }}</span>
+        </dd>
+        <dt>{{ 'detail.zoneCity' | t }}</dt><dd>{{ r.post.zone.name }} / {{ r.city.name }}</dd>
+        <dt>{{ 'detail.posted' | t }}</dt><dd>{{ r.post.createdAt | fdate }}</dd>
+        <dt>{{ 'detail.postStatus' | t }}</dt><dd><span class="chip {{ r.post.status }}">{{ 'postStatus.' + r.post.status | t }}</span></dd>
       </dl>
     </section>
 
     <section class="card">
-      <h2>Report</h2>
-      <dl>
-        <dt>Reported by</dt><dd>{{ r.reporter.email }}</dd>
-        <dt>Reported on</dt><dd>{{ r.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
-        <dt>Status</dt><dd>{{ r.status }}</dd>
-        <dt>Open reports on this post</dt><dd>{{ r.openReportsOnPost }}</dd>
+      <h2>{{ 'detail.report' | t }}</h2>
+      <dl class="kv">
+        <dt>{{ 'detail.reportedBy' | t }}</dt><dd>{{ r.reporter.email }}</dd>
+        <dt>{{ 'detail.reportedOn' | t }}</dt><dd>{{ r.createdAt | fdate }}</dd>
+        <dt>{{ 'detail.openOnPost' | t }}</dt><dd>{{ r.openReportsOnPost }}</dd>
       </dl>
     </section>
   </div>
 
   @if (r.status === 'closed' && r.decision; as d) {
     <section class="card">
-      <h2>Decision</h2>
-      <dl>
-        <dt>Action</dt><dd>{{ d.action }}</dd>
-        <dt>Reason</dt><dd>{{ d.reason }}</dd>
-        <dt>By</dt><dd>{{ decidedBy(d) }}</dd>
-        <dt>On</dt><dd>{{ d.at | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      <h2>{{ 'detail.decision' | t }}</h2>
+      <dl class="kv">
+        <dt>{{ 'detail.action' | t }}</dt><dd>{{ 'action.' + d.action | t }}</dd>
+        <dt>{{ 'detail.reason' | t }}</dt><dd>{{ d.reason }}</dd>
+        <dt>{{ 'detail.by' | t }}</dt><dd>{{ decidedBy(d) }}</dd>
+        <dt>{{ 'detail.on' | t }}</dt><dd>{{ d.at | fdate }}</dd>
       </dl>
     </section>
   } @else {
     <section class="card">
-      <h2>Decision</h2>
-      <div class="actions">
-        @for (a of actions(); track a.action) {
-          <button type="button" [class.selected]="selected() === a.action" (click)="selected.set(a.action)">
-            {{ a.label }}
-          </button>
+      <h2>{{ 'detail.decision' | t }}</h2>
+      <div class="decision-form">
+        <div class="action-grid" role="radiogroup" [attr.aria-label]="'detail.choose' | t">
+          @for (a of actions(); track a.action) {
+            <button type="button" role="radio" class="action-tile" [attr.aria-checked]="selected() === a.action" [class.selected]="selected() === a.action" (click)="selected.set(a.action)">
+              <strong>{{ 'action.' + a.action | t }}</strong>
+              <span>{{ 'action.' + a.action + '.desc' | t }}</span>
+            </button>
+          }
+        </div>
+
+        @if (selected()) {
+          <label class="field">
+            {{ 'detail.reasonLabel' | t }}
+            <textarea rows="3" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+          </label>
+          <div class="footer">
+            <span class="hint">{{ 'detail.willClose' | t: { n: willClose() } }}</span>
+            <button type="button" class="btn primary" [disabled]="!reasonValid() || busy()" (click)="confirm()">
+              <app-icon name="check" /> {{ 'detail.confirm' | t }}
+            </button>
+          </div>
         }
       </div>
-
-      @if (selected()) {
-        <label>
-          Written reason (required, min 5 characters)
-          <textarea rows="3" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
-        </label>
-        <p class="hint">This decision will close {{ willClose() }} open report(s).</p>
-        <button type="button" class="primary" [disabled]="!reasonValid() || busy()" (click)="confirm()">Confirm</button>
-      }
     </section>
   }
 }

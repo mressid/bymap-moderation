@@ -80,11 +80,11 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
 |---|---|---|
 | `GET /health` | public | liveness check |
 | `POST /auth/login` | public | `{email, password}` → `{token, user}`; staff only |
-| `GET /reports` | admin, moderator | filters `status`, `reason`, `city` (id), `page`, `limit` (max 100); **oldest → newest** |
+| `GET /reports` | admin, moderator | filters `status`, `reason`, `city` (id), `q` (words in the post text), `page`, `limit` (max 100); **oldest → newest** |
 | `GET /reports/:id` | admin, moderator | the report with its post, author, zone, city and the number of open reports on that post |
 | `POST /reports/:id/decision` | admin, moderator | `{action, reason}`; action = `dismiss`, `remove_post`, `warn_author`, `suspend_author` (**admin only**) |
 | `GET /cities` | admin, moderator | cities for the UI filter |
-| `GET /stats?days=30` | admin, moderator | received / processed per day and per city, mean handling time |
+| `GET /stats?days=30` | admin, moderator | received / processed per day and per city, mean handling time (overall and per day), open backlog (count, oldest) |
 | `GET /audit-logs` | **admin** | paginated, newest first. Any other method answers 405: the log is append-only |
 
 **Decision rules**
@@ -113,7 +113,22 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
   `Africa/Tunis` time zone and missing days are filled with zeros so the table has no gaps.
 - **Sort for pagination:** `createdAt` then `_id`, so pages stay stable when several reports share a timestamp.
 - **Angular:** standalone components, signals (the app is zoneless, so state is held in signals), lazy-loaded pages,
-  functional interceptor and guards. No UI or chart library: bars on the statistics page are plain CSS.
+  functional interceptor and guards. No UI, icon or chart library: icons, sparklines and the bar chart are small
+  inline-SVG components in `src/app/shared/`.
+- **Dashboard layout:** sidebar navigation (the Audit entry only exists for admins), a KPI strip with sparklines and
+  7-day trends, status tabs, search + filters, and a table. Narrow screens collapse the sidebar to icons.
+- **French / English:** a small home-made translation service (`core/i18n.ts`) instead of `@angular/localize`, so the
+  language switches instantly without a reload. The language is a signal, texts use a `t` pipe, and dates and durations
+  follow the language. The French dictionary is typed against the English one: a missing key does not compile.
+  The choice is saved in `localStorage` (default: browser language).
+- **Light / dark theme:** every colour is a CSS variable (`src/styles/_tokens.scss`); the dark theme only redefines the
+  variables. The choice is saved, default is the OS preference, and a small script in `index.html` applies it before the
+  first paint (no flash).
+- **Pagination and performance:** pagination is server-side (the browser never receives more than one page; page size
+  10 / 25 / 50, max 100 on the API). The queue sort is served by a compound index `(status, createdAt, _id)`, search uses
+  a MongoDB text index, and list queries use `lean()` and populate only the fields they show. In the UI the search is
+  debounced (300 ms) and a newer request cancels the previous one (`switchMap`), so a slow answer cannot overwrite a
+  fresher one. The queue remembers its tab, filters and page when you open a report and come back.
 - **Decision in 3 clicks:** Review (queue) → action button → Confirm. The written reason is typed in between and
   Confirm stays disabled until it has 5 characters.
 - **bcryptjs** (pure JavaScript) instead of `bcrypt`: no native compilation, same algorithm and hash format.
@@ -143,21 +158,26 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
   revocation: a token stays valid until it expires, even if the account is changed afterwards.
 - **No rate limiting** on `/auth/login` (would be `express-rate-limit` or a gateway), no `helmet` headers, no CORS
   configuration (the dev proxy makes it unnecessary; a deployment would serve UI and API from one origin).
-- **Frontend has no automated tests**; I checked the main flow by hand in a browser (login, queue, decision, audit, stats).
-  The UI filters and the moderator view were not exercised in the browser; the permissions are covered by API tests.
+- **Search matches whole words** (MongoDB text index, with stemming): "lotter" will not find "lottery". Partial-word
+  search would need a different index (for example n-grams or Atlas Search). It looks at the first 1000 matching posts.
+- **Server error messages are in English**: the UI maps HTTP status codes to translated messages instead of showing them.
+- **Frontend has no automated tests**; I checked the main flow by hand in a browser (login, queue, search, pagination,
+  decision, audit, stats, French and English, light and dark). The reason / city filters and the moderator view were
+  not exercised in the browser; the permissions are covered by API tests.
 - `npm run seed` **wipes the database**: development only.
 - Docker Compose runs MongoDB and the API; the Angular app is started with `npm start`.
 - Statistics are computed on the fly (no cache): fine for this data size, not for millions of reports.
 
 ## Tests
 
-`cd backend && npm test`: 32 tests, Jest + Supertest on the real Express app, with `mongodb-memory-server`.
+`cd backend && npm test`: 36 tests, Jest + Supertest on the real Express app, with `mongodb-memory-server`.
 
 | File | Covers |
 |---|---|
 | `auth.test.ts` | login (valid, wrong password / unknown email give the same 401, invalid input, plain user refused); **permissions**: no token 401, bad token 401, moderator 403 / admin 200 on the audit log; audit log answers 405 to `POST`/`PUT`/`PATCH`/`DELETE` |
 | `reports.test.ts` | oldest-first ordering and pagination, filters, detail view, mandatory reason (missing and blank), decision closes **all** open reports of a post, `dismiss` closes one, warn increments warnings, **moderator cannot suspend (403, nothing changed)** / admin can, decided twice → 409, two simultaneous decisions → one wins, audit entry with before / after |
 | `stats.test.ts` | totals, per city, mean handling time, zero-filled days, window, validation |
+| `dashboard.test.ts` | search by word (case-insensitive, combined with other filters), open backlog and oldest open report, mean handling time per day |
 | `health.test.ts` | health check; every model is registered at startup (regression: a missing import made the detail endpoint crash) |
 
 ## Usage de l'IA

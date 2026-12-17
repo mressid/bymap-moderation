@@ -1,11 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { TPipe } from '../../core/i18n';
+import { Prefs } from '../../shared/prefs';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule],
+  imports: [FormsModule, Prefs, TPipe],
   templateUrl: './login.html',
 })
 export class Login {
@@ -14,17 +17,17 @@ export class Login {
 
   email = signal('');
   password = signal('');
-  error = signal('');
+  errorKey = signal('');
   busy = signal(false);
 
   submit() {
     this.busy.set(true);
-    this.error.set('');
+    this.errorKey.set('');
     this.auth.login(this.email(), this.password()).subscribe({
       next: () => this.router.navigate(['/queue']),
-      error: (e) => {
+      error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.error.set(e.error?.error ?? 'Login failed');
+        this.errorKey.set(e.status === 403 ? 'login.staff' : e.status === 401 ? 'login.invalid' : 'error.generic');
       },
     });
   }

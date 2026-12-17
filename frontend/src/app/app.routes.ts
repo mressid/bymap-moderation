@@ -1,10 +1,10 @@
 import { Routes } from '@angular/router';
-import { adminGuard, authGuard } from './core/guards';
+import { adminGuard, authGuard, guestGuard } from './core/guards';
 
 // Pages are lazy-loaded: each one is downloaded only when first visited.
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'queue' },
-  { path: 'login', loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
+  { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
   { path: 'queue', canActivate: [authGuard], loadComponent: () => import('./pages/queue/queue').then((m) => m.Queue) },
   {
     path: 'reports/:id',

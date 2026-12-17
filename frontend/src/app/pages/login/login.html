@@ -1,15 +1,28 @@
-<form class="card login" (ngSubmit)="submit()">
-  <h1>Moderation console</h1>
-  <label>
-    Email
-    <input type="email" name="email" autocomplete="username" required [ngModel]="email()" (ngModelChange)="email.set($event)" />
-  </label>
-  <label>
-    Password
-    <input type="password" name="password" autocomplete="current-password" required [ngModel]="password()" (ngModelChange)="password.set($event)" />
-  </label>
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
-  }
-  <button type="submit" class="primary" [disabled]="busy() || !email() || !password()">Log in</button>
-</form>
+<div class="login-wrap">
+  <app-prefs />
+  <form class="card login-card" (ngSubmit)="submit()">
+    <div class="brand">
+      <div class="brand-logo">B</div>
+      <div>
+        <div class="brand-name">ByMap</div>
+        <div class="brand-sub">Moderation</div>
+      </div>
+    </div>
+    <div>
+      <h1>{{ 'login.title' | t }}</h1>
+      <p class="hint">{{ 'login.subtitle' | t }}</p>
+    </div>
+    <label class="field">
+      {{ 'login.email' | t }}
+      <input type="email" name="email" autocomplete="username" required [ngModel]="email()" (ngModelChange)="email.set($event)" />
+    </label>
+    <label class="field">
+      {{ 'login.password' | t }}
+      <input type="password" name="password" autocomplete="current-password" required [ngModel]="password()" (ngModelChange)="password.set($event)" />
+    </label>
+    @if (errorKey()) {
+      <p class="error" style="margin: 0">{{ errorKey() | t }}</p>
+    }
+    <button type="submit" class="btn primary" [disabled]="busy() || !email() || !password()">{{ 'login.submit' | t }}</button>
+  </form>
+</div>

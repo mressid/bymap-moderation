@@ -1,42 +1,58 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
+import { errorKey } from '../../core/errors';
+import { I18n, TPipe } from '../../core/i18n';
 import { Stats } from '../../core/models';
+import { BarChart, BarPoint } from '../../shared/bar-chart';
+import { Kpi } from '../../shared/kpi-card';
+
+const HOUR = 3600 * 1000;
 
 // Statistics: reports received / processed per day and per city, mean handling time.
 @Component({
   selector: 'app-stats',
-  imports: [FormsModule],
+  imports: [FormsModule, TPipe, Kpi, BarChart],
   templateUrl: './stats.html',
 })
 export class StatsPage implements OnInit {
   private api = inject(ApiService);
+  private i18n = inject(I18n);
 
   days = signal(30);
   stats = signal<Stats | null>(null);
-  error = signal('');
+  errorKey = signal('');
 
-  // biggest daily value, used to scale the bars
-  maxPerDay = computed(() => Math.max(1, ...(this.stats()?.perDay.flatMap((d) => [d.received, d.processed]) ?? [1])));
+  chart = computed<BarPoint[]>(() =>
+    (this.stats()?.perDay ?? []).map((d) => ({ label: this.i18n.date(d.date + 'T12:00:00', 'day'), a: d.received, b: d.processed })),
+  );
+  receivedSeries = computed(() => this.stats()?.perDay.map((d) => d.received) ?? []);
+  processedSeries = computed(() => this.stats()?.perDay.map((d) => d.processed) ?? []);
+  handlingSeries = computed(() => this.stats()?.perDay.map((d) => d.meanHandlingHours) ?? []);
+  maxCity = computed(() => Math.max(1, ...(this.stats()?.perCity.flatMap((c) => [c.received, c.processed]) ?? [1])));
 
   ngOnInit() {
     this.load();
   }
 
-  load() {
-    this.error.set('');
+  setDays(n: number) {
+    this.days.set(n);
+    this.load();
+  }
+
+  private load() {
+    this.errorKey.set('');
     this.api.getStats(this.days()).subscribe({
       next: (s) => this.stats.set(s),
-      error: () => this.error.set('Could not load the statistics.'),
+      error: (e) => this.errorKey.set(errorKey(e)),
     });
   }
 
-  // 75.6 -> "3 d 3.6 h" would be noisy; a plain number of hours is clearer.
   hours(h: number | null) {
-    return h === null ? '–' : `${h} h`;
+    return h === null ? this.i18n.t('common.none') : this.i18n.duration(h * HOUR);
   }
 
-  width(n: number) {
-    return `${(n / this.maxPerDay()) * 100}%`;
+  pct(n: number) {
+    return `${(n / this.maxCity()) * 100}%`;
   }
 }

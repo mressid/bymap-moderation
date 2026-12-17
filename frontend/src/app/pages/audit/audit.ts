@@ -1,15 +1,15 @@
-import { DatePipe, JsonPipe } from '@angular/common';
+import { JsonPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ApiService } from '../../core/api.service';
+import { errorKey } from '../../core/errors';
+import { FDatePipe, TPipe } from '../../core/i18n';
 import { AuditEntry } from '../../core/models';
 import { Pager } from '../../shared/pager';
-
-const LIMIT = 20;
 
 // Audit log (admin only): who did what and when, with the state before / after.
 @Component({
   selector: 'app-audit',
-  imports: [DatePipe, JsonPipe, Pager],
+  imports: [JsonPipe, TPipe, FDatePipe, Pager],
   templateUrl: './audit.html',
 })
 export class AuditPage implements OnInit {
@@ -18,8 +18,9 @@ export class AuditPage implements OnInit {
   items = signal<AuditEntry[]>([]);
   total = signal(0);
   page = signal(1);
-  limit = LIMIT;
-  error = signal('');
+  limit = signal(25);
+  loading = signal(false);
+  errorKey = signal('');
 
   ngOnInit() {
     this.load();
@@ -30,13 +31,23 @@ export class AuditPage implements OnInit {
     this.load();
   }
 
+  setLimit(limit: number) {
+    this.limit.set(limit);
+    this.goTo(1);
+  }
+
   private load() {
-    this.api.listAuditLogs(this.page(), LIMIT).subscribe({
+    this.loading.set(true);
+    this.api.listAuditLogs(this.page(), this.limit()).subscribe({
       next: (res) => {
         this.items.set(res.items);
         this.total.set(res.total);
+        this.loading.set(false);
       },
-      error: () => this.error.set('Could not load the audit log.'),
+      error: (e) => {
+        this.errorKey.set(errorKey(e));
+        this.loading.set(false);
+      },
     });
   }
 }

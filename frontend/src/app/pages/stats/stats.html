@@ -1,46 +1,56 @@
-<h1>Statistics</h1>
-
-<label class="inline">
-  Period
-  <select [ngModel]="days()" (ngModelChange)="days.set(+$event); load()">
-    <option [ngValue]="7">Last 7 days</option>
-    <option [ngValue]="14">Last 14 days</option>
-    <option [ngValue]="30">Last 30 days</option>
+<div class="page-head">
+  <h1>{{ 'stats.title' | t }}</h1>
+  <span class="spacer"></span>
+  <select [attr.aria-label]="'stats.period' | t: { n: days() }" [ngModel]="days()" (ngModelChange)="setDays(+$event)">
+    <option [ngValue]="7">{{ 'stats.period' | t: { n: 7 } }}</option>
+    <option [ngValue]="14">{{ 'stats.period' | t: { n: 14 } }}</option>
+    <option [ngValue]="30">{{ 'stats.period' | t: { n: 30 } }}</option>
   </select>
-</label>
+</div>
 
-@if (error()) {
-  <p class="error">{{ error() }}</p>
+@if (errorKey()) {
+  <p class="error" style="margin-left: 0">{{ errorKey() | t }}</p>
 }
 
 @if (stats(); as s) {
-  <div class="cards">
-    <div class="card"><span class="big">{{ s.totals.received }}</span> reports received</div>
-    <div class="card"><span class="big">{{ s.totals.processed }}</span> reports processed</div>
-    <div class="card"><span class="big">{{ hours(s.meanHandlingHours) }}</span> mean handling time</div>
-  </div>
+  <section class="card kpis" style="grid-template-columns: repeat(3, 1fr)">
+    <app-kpi [label]="'stats.received' | t" [value]="'' + s.totals.received" [series]="receivedSeries()" />
+    <app-kpi [label]="'stats.processed' | t" [value]="'' + s.totals.processed" [series]="processedSeries()" />
+    <app-kpi [label]="'stats.handling' | t" [value]="hours(s.meanHandlingHours)" [series]="handlingSeries()" />
+  </section>
 
-  <h2>Per city</h2>
-  <table>
-    <thead><tr><th>City</th><th>Received</th><th>Processed</th><th>Mean handling time</th></tr></thead>
-    <tbody>
-      @for (c of s.perCity; track c.cityId) {
-        <tr><td>{{ c.city }}</td><td>{{ c.received }}</td><td>{{ c.processed }}</td><td>{{ hours(c.meanHandlingHours) }}</td></tr>
-      }
-    </tbody>
-  </table>
+  <section class="card" style="margin-bottom: 1.2rem">
+    <h2>{{ 'stats.perDay' | t }}</h2>
+    <div class="legend">
+      <span><i class="a"></i>{{ 'stats.legend.received' | t }}</span>
+      <span><i class="b"></i>{{ 'stats.legend.processed' | t }}</span>
+    </div>
+    <app-bar-chart [points]="chart()" [labelA]="'stats.legend.received' | t" [labelB]="'stats.legend.processed' | t" />
+  </section>
 
-  <h2>Per day</h2>
-  <table>
-    <thead><tr><th>Day</th><th>Received</th><th>Processed</th></tr></thead>
-    <tbody>
-      @for (d of s.perDay; track d.date) {
-        <tr>
-          <td>{{ d.date }}</td>
-          <td class="bar-cell"><span class="bar received" [style.width]="width(d.received)"></span> {{ d.received }}</td>
-          <td class="bar-cell"><span class="bar processed" [style.width]="width(d.processed)"></span> {{ d.processed }}</td>
-        </tr>
-      }
-    </tbody>
-  </table>
+  <section class="panel">
+    <div class="toolbar"><h2 style="margin: 0">{{ 'stats.perCity' | t }}</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ 'col.city' | t }}</th>
+            <th>{{ 'stats.received' | t }}</th>
+            <th>{{ 'stats.processed' | t }}</th>
+            <th>{{ 'stats.handling' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of s.perCity; track c.cityId) {
+            <tr>
+              <td><strong>{{ c.city }}</strong></td>
+              <td><div class="meter"><span class="meter-bar"><span [style.width]="pct(c.received)"></span></span>{{ c.received }}</div></td>
+              <td><div class="meter"><span class="meter-bar"><span [style.width]="pct(c.processed)"></span></span>{{ c.processed }}</div></td>
+              <td>{{ hours(c.meanHandlingHours) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
 }

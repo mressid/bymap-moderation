@@ -6,6 +6,7 @@ export interface ReportFilters {
   status: string;
   reason: string;
   city: string;
+  q: string;
   page: number;
   limit: number;
 }
@@ -20,6 +21,7 @@ export class ApiService {
     if (f.status) params = params.set('status', f.status);
     if (f.reason) params = params.set('reason', f.reason);
     if (f.city) params = params.set('city', f.city);
+    if (f.q.trim()) params = params.set('q', f.q.trim());
     return this.http.get<Page<ReportListItem>>('/api/reports', { params });
   }
 

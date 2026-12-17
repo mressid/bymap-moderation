@@ -1,36 +1,48 @@
-<h1>Audit log</h1>
-<p class="hint">Read-only, newest first. Entries cannot be edited or deleted.</p>
+<div class="page-head">
+  <h1>{{ 'audit.title' | t }}</h1>
+  <span class="count-pill">{{ total() }}</span>
+</div>
+<p class="hint page-hint">{{ 'audit.hint' | t }}</p>
 
-@if (error()) {
-  <p class="error">{{ error() }}</p>
-}
-
-<table>
-  <thead>
-    <tr><th>When</th><th>Who</th><th>Action</th><th>Target</th><th>Reason</th><th>Before → after</th></tr>
-  </thead>
-  <tbody>
-    @for (e of items(); track e._id) {
-      <tr>
-        <td>{{ e.at | date: 'dd/MM/yy HH:mm:ss' }}</td>
-        <td>{{ e.actor.email }}</td>
-        <td>{{ e.action }}</td>
-        <td>{{ e.targetType }} <small>{{ e.targetId.slice(-6) }}</small></td>
-        <td>{{ e.reason ?? '' }}</td>
-        <td>
-          @if (e.before || e.after) {
-            <details>
-              <summary>show</summary>
-              <pre>before: {{ e.before | json }}
+<section class="panel">
+  @if (errorKey()) {
+    <p class="error">{{ errorKey() | t }}</p>
+  }
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ 'audit.when' | t }}</th>
+          <th>{{ 'audit.who' | t }}</th>
+          <th>{{ 'audit.action' | t }}</th>
+          <th>{{ 'audit.target' | t }}</th>
+          <th>{{ 'audit.reason' | t }}</th>
+          <th>{{ 'audit.details' | t }}</th>
+        </tr>
+      </thead>
+      <tbody [class.loading]="loading()">
+        @for (e of items(); track e._id) {
+          <tr>
+            <td class="nowrap">{{ e.at | fdate }}</td>
+            <td>{{ e.actor.email }}</td>
+            <td><span class="chip other">{{ 'audit.action.' + e.action | t }}</span></td>
+            <td class="muted nowrap">{{ 'audit.target.' + e.targetType | t }} · {{ e.targetId.slice(-6) }}</td>
+            <td>{{ e.reason ?? '' }}</td>
+            <td>
+              @if (e.before || e.after) {
+                <details>
+                  <summary>{{ 'audit.show' | t }}</summary>
+                  <pre>before: {{ e.before | json }}
 after: {{ e.after | json }}</pre>
-            </details>
-          }
-        </td>
-      </tr>
-    } @empty {
-      <tr><td colspan="6" class="empty">No entry.</td></tr>
-    }
-  </tbody>
-</table>
-
-<app-pager [page]="page()" [total]="total()" [limit]="limit" (pageChange)="goTo($event)" />
+                </details>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="empty">{{ (loading() ? 'common.loading' : 'audit.empty') | t }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-pager [page]="page()" [total]="total()" [limit]="limit()" (pageChange)="goTo($event)" (limitChange)="setLimit($event)" />
+</section>

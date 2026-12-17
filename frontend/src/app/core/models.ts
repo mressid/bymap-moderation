@@ -78,6 +78,7 @@ export interface Stats {
   days: number;
   totals: { received: number; processed: number };
   meanHandlingHours: number | null;
-  perDay: { date: string; received: number; processed: number }[];
+  open: { count: number; oldestAt: string | null };
+  perDay: { date: string; received: number; processed: number; meanHandlingHours: number | null }[];
   perCity: { cityId: string; city: string; received: number; processed: number; meanHandlingHours: number | null }[];
 }

@@ -1,56 +1,84 @@
-<h1>Moderation queue</h1>
+<div class="page-head">
+  <h1>{{ 'queue.title' | t }}</h1>
+  <span class="count-pill">{{ total() }}</span>
+</div>
 
-<div class="filters">
-  <label>
-    Status
-    <select [ngModel]="status()" (ngModelChange)="status.set($event); onFilter()">
-      <option value="">All</option>
-      <option value="open">Open</option>
-      <option value="closed">Closed</option>
-    </select>
-  </label>
-  <label>
-    Reason
-    <select [ngModel]="reason()" (ngModelChange)="reason.set($event); onFilter()">
-      <option value="">All</option>
+@if (kpis(); as k) {
+  <section class="card kpis">
+    <app-kpi [label]="'kpi.open' | t" [value]="k.open" [sub]="k.oldest" />
+    <app-kpi [label]="'kpi.received' | t" [value]="k.received" [delta]="k.receivedDelta" [upIsGood]="false" [series]="k.receivedSeries" />
+    <app-kpi [label]="'kpi.processed' | t" [value]="k.processed" [delta]="k.processedDelta" [series]="k.processedSeries" />
+    <app-kpi [label]="'kpi.handling' | t" [value]="k.handling" [series]="k.handlingSeries" />
+  </section>
+}
+
+<section class="panel">
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab" role="tab" [class.active]="state.status() === 'open'" (click)="setStatus('open')">{{ 'status.open' | t }}</button>
+    <button type="button" class="tab" role="tab" [class.active]="state.status() === 'closed'" (click)="setStatus('closed')">{{ 'status.closed' | t }}</button>
+    <button type="button" class="tab" role="tab" [class.active]="state.status() === ''" (click)="setStatus('')">{{ 'status.all' | t }}</button>
+  </div>
+
+  <div class="toolbar">
+    <div class="search">
+      <app-icon name="search" />
+      <input type="search" [placeholder]="'queue.search' | t" [attr.aria-label]="'queue.search' | t" [value]="state.search()" (input)="onSearch($any($event.target).value)" />
+    </div>
+    <select [attr.aria-label]="'queue.reason' | t" [ngModel]="state.reason()" (ngModelChange)="onFilter('reason', $event)">
+      <option value="">{{ 'queue.reason' | t }}: {{ 'common.all' | t }}</option>
       @for (r of reasons; track r) {
-        <option [value]="r">{{ r }}</option>
+        <option [value]="r">{{ 'reason.' + r | t }}</option>
       }
     </select>
-  </label>
-  <label>
-    City
-    <select [ngModel]="city()" (ngModelChange)="city.set($event); onFilter()">
-      <option value="">All</option>
+    <select [attr.aria-label]="'queue.city' | t" [ngModel]="state.city()" (ngModelChange)="onFilter('city', $event)">
+      <option value="">{{ 'queue.city' | t }}: {{ 'common.all' | t }}</option>
       @for (c of cities(); track c._id) {
         <option [value]="c._id">{{ c.name }}</option>
       }
     </select>
-  </label>
-</div>
-
-@if (error()) {
-  <p class="error">{{ error() }}</p>
-}
-
-<table>
-  <thead>
-    <tr><th>Reported</th><th>City</th><th>Reason</th><th>Post</th><th>Status</th><th></th></tr>
-  </thead>
-  <tbody>
-    @for (r of items(); track r._id) {
-      <tr>
-        <td>{{ r.createdAt | date: 'dd/MM/yy HH:mm' }}</td>
-        <td>{{ r.city.name }}</td>
-        <td><span class="tag {{ r.reason }}">{{ r.reason }}</span></td>
-        <td>{{ excerpt(r.post.text) }}</td>
-        <td>{{ r.status }}</td>
-        <td><a [routerLink]="['/reports', r._id]">{{ r.status === 'open' ? 'Review' : 'View' }}</a></td>
-      </tr>
-    } @empty {
-      <tr><td colspan="6" class="empty">{{ loading() ? 'Loading…' : 'No report matches these filters.' }}</td></tr>
+    @if (state.hasFilters()) {
+      <button type="button" class="btn ghost" (click)="clearFilters()"><app-icon name="x" /> {{ 'common.clear' | t }}</button>
     }
-  </tbody>
-</table>
+  </div>
 
-<app-pager [page]="page()" [total]="total()" [limit]="limit" (pageChange)="goTo($event)" />
+  @if (error()) {
+    <p class="error">{{ error() | t }}</p>
+  }
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ 'col.reported' | t }}</th>
+          <th>{{ 'col.post' | t }}</th>
+          <th>{{ 'col.reason' | t }}</th>
+          <th>{{ 'col.city' | t }}</th>
+          <th>{{ 'col.status' | t }}</th>
+          <th>{{ 'col.time' | t }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody [class.loading]="loading()">
+        @for (r of items(); track r._id) {
+          <tr class="clickable" (click)="open(r._id)">
+            <td class="nowrap">{{ r.createdAt | fdate }}</td>
+            <td class="post-cell">{{ r.post.text }}</td>
+            <td><span class="chip {{ r.reason }}">{{ 'reason.' + r.reason | t }}</span></td>
+            <td>{{ r.city.name }}</td>
+            <td><span class="chip {{ r.status }}">{{ 'status.' + r.status | t }}</span></td>
+            <td class="muted nowrap">{{ elapsed(r) | dur }}</td>
+            <td class="actions-cell">
+              <a class="row-link" [routerLink]="['/reports', r._id]" (click)="$event.stopPropagation()">
+                {{ (r.status === 'open' ? 'queue.review' : 'queue.view') | t }} <app-icon name="arrow-right" />
+              </a>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="empty">{{ (loading() ? 'common.loading' : 'queue.empty') | t }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <app-pager [page]="state.page()" [total]="total()" [limit]="state.limit()" (pageChange)="goTo($event)" (limitChange)="setLimit($event)" />
+</section>
