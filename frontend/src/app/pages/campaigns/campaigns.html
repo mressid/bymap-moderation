@@ -1,0 +1,146 @@
+<div class="page-head">
+  <h1>{{ 'campaigns.title' | t }}</h1>
+  <span class="soon-badge">{{ 'campaigns.simulation' | t }}</span>
+</div>
+<p class="hint page-hint">{{ 'campaigns.intro' | t }}</p>
+
+<div class="campaign-layout">
+  <!-- Form -->
+  <section class="card">
+    <h2>{{ 'campaigns.new' | t }}</h2>
+    <div class="form-stack">
+      <label class="field">
+        {{ 'campaigns.name' | t }}
+        <input type="text" [attr.maxlength]="nameMax" [ngModel]="name()" (ngModelChange)="name.set($event)" />
+      </label>
+      <label class="field">
+        {{ 'campaigns.message' | t }}
+        <textarea rows="3" [attr.maxlength]="messageMax" [ngModel]="message()" (ngModelChange)="message.set($event)"></textarea>
+        <span class="counter">{{ message().length }}/{{ messageMax }}</span>
+      </label>
+
+      <label class="field">
+        {{ 'campaigns.target' | t }}
+        <select [ngModel]="targetType()" (ngModelChange)="setTargetType($event)">
+          <option value="all">{{ 'campaigns.target.all' | t }}</option>
+          <option value="city">{{ 'campaigns.target.city' | t }}</option>
+          <option value="zone">{{ 'campaigns.target.zone' | t }}</option>
+        </select>
+      </label>
+      @if (targetType() === 'city') {
+        <select [attr.aria-label]="'campaigns.pickCity' | t" [ngModel]="cityId()" (ngModelChange)="cityId.set($event); refresh()">
+          <option value="">{{ 'campaigns.pickCity' | t }}</option>
+          @for (c of cities(); track c._id) {
+            <option [value]="c._id">{{ c.name }}</option>
+          }
+        </select>
+      }
+      @if (targetType() === 'zone') {
+        <select [attr.aria-label]="'campaigns.pickZone' | t" [ngModel]="zoneId()" (ngModelChange)="zoneId.set($event); refresh()">
+          <option value="">{{ 'campaigns.pickZone' | t }}</option>
+          @for (z of zones(); track z._id) {
+            <option [value]="z._id">{{ z.name }}</option>
+          }
+        </select>
+      }
+
+      <label class="field">
+        {{ 'campaigns.start' | t }}
+        <select [ngModel]="startMode()" (ngModelChange)="startMode.set($event); refresh()">
+          <option value="now">{{ 'campaigns.start.now' | t }}</option>
+          <option value="at">{{ 'campaigns.start.at' | t }}</option>
+        </select>
+      </label>
+      @if (startMode() === 'at') {
+        <input type="datetime-local" [attr.aria-label]="'campaigns.start.at' | t" [ngModel]="startLocal()" (ngModelChange)="startLocal.set($event); refresh()" />
+      }
+
+      @if (createErrorKey()) {
+        <p class="error" style="margin: 0">{{ createErrorKey() | t }}</p>
+      }
+      @if (created()) {
+        <p class="ok-note"><app-icon name="check" /> {{ 'campaigns.created' | t }}</p>
+      }
+      <button type="button" class="btn primary" [class.loading]="creating()" [disabled]="!canCreate()" (click)="create()">
+        {{ 'campaigns.create' | t }}
+      </button>
+    </div>
+  </section>
+
+  <!-- Live send plan -->
+  <section class="card">
+    <h2>{{ 'campaigns.plan' | t }}</h2>
+    <p class="hint">{{ 'campaigns.rules' | t: { from: rules.from, to: rules.to, max: rules.max } }}</p>
+
+    @if (planErrorKey()) {
+      <p class="error" style="margin: 0.4rem 0">{{ planErrorKey() | t }}</p>
+    }
+
+    @if (!targetReady()) {
+      <p class="empty-note">{{ 'campaigns.previewHint' | t }}</p>
+    } @else if (plan(); as p) {
+      <div class="plan-stats" [class.loading]="planLoading()">
+        <div><strong>{{ p.audience }}</strong><span>{{ 'campaigns.audience' | t }}</span></div>
+        <div><strong>{{ p.immediate }}</strong><span>{{ 'campaigns.immediate' | t }}</span></div>
+        <div><strong>{{ p.deferredQuietHours }}</strong><span>{{ 'campaigns.quiet' | t }}</span></div>
+        <div><strong>{{ p.deferredCap }}</strong><span>{{ 'campaigns.cap' | t: { max: rules.max } }}</span></div>
+        <div><strong>{{ p.skipped }}</strong><span>{{ 'campaigns.skipped' | t }}</span></div>
+      </div>
+
+      @if (p.audience === 0) {
+        <p class="empty-note">{{ 'campaigns.noAudience' | t }}</p>
+      } @else {
+        <dl class="kv">
+          <dt>{{ 'campaigns.first' | t }}</dt><dd>{{ p.firstSendAt ?? '' | fdate: 'datetime' : tz }} <span class="muted">(Tunis)</span></dd>
+          <dt>{{ 'campaigns.last' | t }}</dt><dd>{{ p.lastSendAt ?? '' | fdate: 'datetime' : tz }} <span class="muted">(Tunis)</span></dd>
+        </dl>
+        <h3 class="subhead">{{ 'campaigns.slots' | t }}</h3>
+        <div class="slot-list">
+          @for (s of p.slots; track s.at) {
+            <div class="slot-row">
+              <span>{{ s.at | fdate: 'datetime' : tz }}</span>
+              <span class="meter-bar"><span [style.width.%]="(s.count / maxSlot()) * 100"></span></span>
+              <strong>{{ s.count }}</strong>
+            </div>
+          }
+        </div>
+      }
+    } @else {
+      <span class="skeleton" style="width: 100%; height: 5rem"></span>
+    }
+  </section>
+</div>
+
+<!-- History -->
+<section class="panel">
+  <div class="toolbar"><h2 style="margin: 0">{{ 'campaigns.history' | t }}</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ 'campaigns.name' | t }}</th>
+          <th>{{ 'campaigns.col.target' | t }}</th>
+          <th>{{ 'campaigns.start' | t }}</th>
+          <th>{{ 'campaigns.col.notified' | t }}</th>
+          <th>{{ 'campaigns.delayed' | t }}</th>
+          <th>{{ 'campaigns.by' | t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of history(); track c._id) {
+          <tr class="row-in" [style.--i]="$index">
+            <td><strong>{{ c.name }}</strong><div class="muted clamp-1">{{ c.message }}</div></td>
+            <td>{{ targetLabel(c) }}</td>
+            <td class="nowrap">{{ c.startAt | fdate: 'datetime' : tz }}</td>
+            <td>{{ c.plan.scheduled }}</td>
+            <td>{{ c.plan.deferredQuietHours + c.plan.deferredCap }}</td>
+            <td class="muted">{{ c.createdBy.email }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="empty">{{ 'campaigns.empty' | t }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-pager [page]="page()" [total]="total()" [limit]="limit()" (pageChange)="loadHistory($event)" (limitChange)="setLimit($event)" />
+</section>

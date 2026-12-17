@@ -64,11 +64,13 @@
 </section>
 
 <!-- Not built yet -->
-<section class="widget soon" aria-disabled="true">
-  <h3><app-icon name="bell" /> {{ 'rail.campaign.title' | t }} <em class="soon-badge">{{ 'common.soon' | t }}</em></h3>
-  <p>{{ 'rail.campaign.text' | t }}</p>
-  <button type="button" class="btn" disabled>{{ 'rail.campaign.button' | t }}</button>
-</section>
+@if (auth.isAdmin()) {
+  <section class="widget">
+    <h3><app-icon name="bell" /> {{ 'rail.campaign.title' | t }}</h3>
+    <p>{{ 'rail.campaign.text' | t }}</p>
+    <a class="btn" routerLink="/campaigns">{{ 'rail.campaign.button' | t }}</a>
+  </section>
+}
 
 <section class="widget soon" aria-disabled="true">
   <h3><app-icon name="users" /> {{ 'rail.team.title' | t }} <em class="soon-badge">{{ 'common.soon' | t }}</em></h3>

@@ -31,7 +31,6 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { labelKey: 'nav.queue', icon: 'queue', route: '/queue' },
       { labelKey: 'nav.stats', icon: 'chart', route: '/stats' },
-      { labelKey: 'nav.campaigns', icon: 'megaphone' },
     ],
   },
   {
@@ -46,6 +45,7 @@ export const NAV_SECTIONS: NavSection[] = [
     titleKey: 'nav.section.admin',
     adminOnly: true,
     items: [
+      { labelKey: 'nav.campaigns', icon: 'megaphone', route: '/campaigns' },
       { labelKey: 'nav.audit', icon: 'shield', route: '/audit' },
       { labelKey: 'nav.users', icon: 'users' },
       { labelKey: 'nav.settings', icon: 'settings' },
@@ -64,6 +64,13 @@ export const NAV_SECTIONS: NavSection[] = [
 export const CLOCK_TIMEZONE = 'Africa/Tunis';
 export const CLOCK_REFRESH_MS = 10 * SECOND_MS; // the clock shows minutes only
 export const RAIL_QUICK_REASONS: Reason[] = ['spam', 'scam', 'hateful']; // shortcuts to the queue
+
+// ---- Notification campaigns (same rules as the API, shown on the page) ----------------------
+export const CAMPAIGN_QUIET_FROM = 22;
+export const CAMPAIGN_QUIET_TO = 8;
+export const CAMPAIGN_MAX_PER_DAY = 2;
+export const CAMPAIGN_NAME_MAX = 80;
+export const CAMPAIGN_MESSAGE_MAX = 280;
 
 // ---- Business rules ------------------------------------------------------------------------
 export const DECISION_REASON_MIN = 5; // same limits as the API
@@ -98,6 +105,7 @@ export const CACHE_MAX_ENTRIES = 200;
 // Any write (POST...) clears the whole cache, so a decision is never followed by stale figures.
 export const CACHE_RULES: CacheRule[] = [
   { match: /^\/api\/cities$/, ttlMs: 5 * MINUTE_MS }, // almost never changes
+  { match: /^\/api\/zones$/, ttlMs: 5 * MINUTE_MS },
   { match: /^\/api\/stats(\?|$)/, ttlMs: 30 * SECOND_MS },
   { match: /^\/api\/reports\?/, ttlMs: 15 * SECOND_MS }, // queue pages: going back and forth is instant
 ];

@@ -91,6 +91,8 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
 | `POST /reports/:id/decision` | admin, moderator | `{action, reason}`; action = `dismiss`, `remove_post`, `warn_author`, `suspend_author` (**admin only**) |
 | `GET /cities` | admin, moderator | cities for the UI filter |
 | `GET /stats?days=30` | admin, moderator | received / processed per day and per city, mean handling time (overall and per day), open backlog (count, oldest) |
+| `POST /campaigns/preview`, `POST /campaigns`, `GET /campaigns`, `GET /campaigns/:id` | **admin** | simulated notification campaigns: the plan (audience, quiet hours, 2 per 24 h cap, sends per hour) is computed, then saved on create |
+| `GET /zones` | admin, moderator | zones, for the campaign form |
 | `GET /audit-logs` | **admin** | paginated, newest first. Any other method answers 405: the log is append-only |
 
 **Decision rules**
@@ -130,6 +132,14 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
   dashed cards (notification campaigns, team activity) and the greyed-out sidebar entries with a "Soon" badge (campaigns,
   zones, rules, team, users, settings, help, feedback) are placeholders for features that do not exist yet: they are
   disabled and labelled as such. The sidebar is built from one list (`NAV_SECTIONS` in `core/constants.ts`).
+- **Notification campaigns (extension A, simulated):** an admin page plans a notification for everybody, one city or one zone
+  and shows the *send plan* before anything is saved. Audience = regular users who are not suspended (each user has a home
+  zone; a city is reached through its zones). Two rules decide when each user is notified: no notification during the quiet
+  hours (22:00 to 08:00, Tunis time) and at most 2 per user in any 24 hours. The cap counts the notifications already sent
+  **and those planned by earlier campaigns**, which is why creating a campaign stores one simulated `Notification` per user.
+  A send blocked by a rule is pushed to the first allowed moment (the oldest notification leaves the 24 h window, then the
+  quiet hours are applied again), and the plan says why (quiet hours / cap). The rules are pure functions (`quietHours.ts`,
+  `sendPlan.ts`) without any database access, unit tested; **nothing is ever really sent**.
 - **Cards or table:** the queue can be shown as a table or as cards (switch at the top right of the list); the choice is
   remembered in `localStorage`.
 - **Decision without transaction:** the docker MongoDB is a standalone node, which has no multi-document transactions.
@@ -215,7 +225,7 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
 
 ## Tests
 
-**Backend:** `cd backend && npm test`: 43 tests, Jest + Supertest on the real Express app, with `mongodb-memory-server`.
+**Backend:** `cd backend && npm test`: 79 tests, Jest + Supertest on the real Express app, with `mongodb-memory-server`.
 The test users get a random password generated at every run.
 **Frontend:** `cd frontend && npx ng test --watch=false`: 14 unit tests (Vitest) on the cache and the predicates.
 
@@ -225,6 +235,8 @@ The test users get a random password generated at every run.
 | `reports.test.ts` | oldest-first ordering and pagination, filters, detail view, mandatory reason (missing and blank), decision closes **all** open reports of a post, `dismiss` closes one, warn increments warnings, **moderator cannot suspend (403, nothing changed)** / admin can, decided twice → 409, two simultaneous decisions → one wins, audit entry with before / after |
 | `stats.test.ts` | totals, per city, mean handling time, zero-filled days, window, validation |
 | `dashboard.test.ts` | search by word (case-insensitive, combined with other filters), open backlog and oldest open report, mean handling time per day |
+| `quietHours.test.ts`, `sendPlan.test.ts` | **extension A, unit tests**: quiet hours (22:00 and 08:00 boundaries, Tunis time, not server time), the 2-per-24 h cap (exactly 24 h, planned future sends), delays caused by the cap and by the quiet hours together, the plan summary |
+| `campaigns.test.ts` | admin only (401/403), audience size (all / city / zone, suspended and staff excluded), plan with quiet hours and cap, the cap counted across campaigns, saving, audit entry, validation, listing |
 | `predicates.test.ts` | the small helpers (`isAdmin`, `isStaff`, `isOpen`, `isNull`...) |
 | `timeout.test.ts` | a request that exceeds the limit gets 503, a fast one is untouched |
 | `health.test.ts` | health check; every model is registered at startup (regression: a missing import made the detail endpoint crash) |

@@ -1,8 +1,9 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { ApiService } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
 import { CLOCK_REFRESH_MS, CLOCK_TIMEZONE, DECISION_ACTIONS, KPI_FETCH_DAYS, RAIL_QUICK_REASONS } from '../core/constants';
 import { I18n, TPipe } from '../core/i18n';
 import { QueueState } from '../core/queue-state';
@@ -13,7 +14,7 @@ import { Icon } from './icon';
 // decision guide) use data that already exists; the two dashed cards are features not built yet.
 @Component({
   selector: 'app-right-rail',
-  imports: [Icon, TPipe],
+  imports: [Icon, RouterLink, TPipe],
   templateUrl: './right-rail.html',
   host: { class: 'rail' },
 })
@@ -22,6 +23,7 @@ export class RightRail implements OnInit {
   private router = inject(Router);
   private i18n = inject(I18n);
   private queue = inject(QueueState);
+  protected auth = inject(AuthService);
 
   stats = signal<Stats | null>(null);
   now = signal(new Date());

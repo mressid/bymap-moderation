@@ -81,6 +81,51 @@ export interface Stats {
   perCity: { cityId: string; city: string; received: number; processed: number; meanHandlingHours: number | null }[];
 }
 
+// ---- Notification campaigns (simulated) ----------------------------------------------------
+
+export interface Zone {
+  _id: string;
+  name: string;
+  city: string;
+}
+
+export type CampaignTargetType = 'all' | 'city' | 'zone';
+
+export interface CampaignTarget {
+  type: CampaignTargetType;
+  id?: string;
+}
+
+export interface SendPlan {
+  audience: number;
+  scheduled: number;
+  immediate: number;
+  deferredQuietHours: number;
+  deferredCap: number;
+  skipped: number;
+  firstSendAt: string | null;
+  lastSendAt: string | null;
+  slots?: { at: string; count: number }[]; // not in the list of campaigns
+}
+
+export interface Campaign {
+  _id: string;
+  name: string;
+  message: string;
+  target: CampaignTarget;
+  startAt: string;
+  createdAt: string;
+  createdBy: { _id: string; email: string };
+  plan: SendPlan;
+}
+
+export interface CampaignInput {
+  name: string;
+  message: string;
+  target: CampaignTarget;
+  startAt?: string; // ISO date, missing = now
+}
+
 // ---- UI and infrastructure types (the matching values are in constants.ts) ------------------
 
 export interface Session {
