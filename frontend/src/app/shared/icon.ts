@@ -25,6 +25,10 @@ import { Component, input } from '@angular/core';
         @case ('arrow-right') { <path d="m12 5 7 7-7 7M5 12h14" /> }
         @case ('chevron-left') { <path d="m15 18-6-6 6-6" /> }
         @case ('chevron-right') { <path d="m9 18 6-6-6-6" /> }
+        @case ('table') { <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M3 15h18" /> }
+        @case ('grid') {
+          <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+        }
         @case ('x') { <path d="M18 6 6 18M6 6l12 12" /> }
         @case ('check') { <path d="M20 6 9 17l-5-5" /> }
       }

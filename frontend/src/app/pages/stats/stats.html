@@ -2,9 +2,9 @@
   <h1>{{ 'stats.title' | t }}</h1>
   <span class="spacer"></span>
   <select [attr.aria-label]="'stats.period' | t: { n: days() }" [ngModel]="days()" (ngModelChange)="setDays(+$event)">
-    <option [ngValue]="7">{{ 'stats.period' | t: { n: 7 } }}</option>
-    <option [ngValue]="14">{{ 'stats.period' | t: { n: 14 } }}</option>
-    <option [ngValue]="30">{{ 'stats.period' | t: { n: 30 } }}</option>
+    @for (n of periods; track n) {
+      <option [ngValue]="n">{{ 'stats.period' | t: { n: n } }}</option>
+    }
   </select>
 </div>
 

@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core';
+import { isNull } from '../core/predicates';
 import { Icon } from './icon';
 import { Sparkline } from './sparkline';
 
@@ -11,9 +12,9 @@ import { Sparkline } from './sparkline';
     <div class="kpi-row">
       <div>
         <span class="kpi-value">{{ value() }}</span>
-        @if (delta() !== null) {
+        @if (hasDelta()) {
           <span class="kpi-delta" [class.good]="isGood()" [class.bad]="!isGood()">
-            <app-icon [name]="delta()! >= 0 ? 'arrow-up' : 'arrow-down'" />{{ abs() }}%
+            <app-icon [name]="isUp() ? 'arrow-up' : 'arrow-down'" />{{ abs() }}%
           </span>
         }
       </div>
@@ -37,6 +38,8 @@ export class Kpi {
   series = input<(number | null)[] | null>(null);
   sub = input('');
 
+  hasDelta = () => !isNull(this.delta());
+  isUp = () => (this.delta() ?? 0) >= 0;
   abs = () => Math.abs(Math.round(this.delta() ?? 0));
-  isGood = () => ((this.delta() ?? 0) >= 0) === this.upIsGood();
+  isGood = () => this.isUp() === this.upIsGood();
 }

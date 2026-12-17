@@ -1,7 +1,9 @@
 import { Injectable, signal } from '@angular/core';
+import { STORAGE_KEYS } from './constants';
+import { isDark, isTheme } from './predicates';
+import { Theme } from './types';
 
-export type Theme = 'light' | 'dark';
-const STORAGE_KEY = 'theme';
+const STORAGE_KEY = STORAGE_KEYS.theme;
 
 // Light / dark theme. The colours are CSS variables (src/styles/_tokens.scss) that
 // change with the data-theme attribute on <html>; this service only flips the attribute.
@@ -14,7 +16,7 @@ export class ThemeService {
   }
 
   toggle() {
-    const next: Theme = this.theme() === 'dark' ? 'light' : 'dark';
+    const next: Theme = isDark(this.theme()) ? 'light' : 'dark';
     localStorage.setItem(STORAGE_KEY, next);
     this.theme.set(next);
     this.apply(next);
@@ -23,7 +25,7 @@ export class ThemeService {
   // saved choice first, otherwise follow the operating system
   private initial(): Theme {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
+    if (isTheme(saved)) return saved;
     return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
 

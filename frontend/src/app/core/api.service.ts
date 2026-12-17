@@ -1,15 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Action, AuditEntry, City, Page, ReportDetail, ReportListItem, Stats } from './models';
-
-export interface ReportFilters {
-  status: string;
-  reason: string;
-  city: string;
-  q: string;
-  page: number;
-  limit: number;
-}
+import { Action, AuditEntry, City, Page, ReportDetail, ReportFilters, ReportListItem, Stats } from './types';
 
 // One method per API endpoint. Empty filters are not sent.
 @Injectable({ providedIn: 'root' })

@@ -1,10 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-
-export interface BarPoint {
-  label: string;
-  a: number;
-  b: number;
-}
+import { BarPoint } from '../core/types';
 
 const W = 760;
 const H = 220;

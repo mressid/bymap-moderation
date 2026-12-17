@@ -1,5 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { I18n, TPipe } from '../core/i18n';
+import { isDark } from '../core/predicates';
 import { ThemeService } from '../core/theme.service';
 import { Icon } from './icon';
 
@@ -10,10 +11,10 @@ import { Icon } from './icon';
   imports: [Icon, TPipe],
   template: `
     <button type="button" class="pref-btn" [attr.title]="'prefs.lang' | t" [attr.aria-label]="'prefs.lang' | t" (click)="i18n.toggle()">
-      <app-icon name="globe" /> {{ i18n.lang() === 'fr' ? 'FR' : 'EN' }}
+      <app-icon name="globe" /> {{ i18n.lang().toUpperCase() }}
     </button>
     <button type="button" class="pref-btn" [attr.title]="'prefs.theme' | t" [attr.aria-label]="'prefs.theme' | t" (click)="theme.toggle()">
-      <app-icon [name]="theme.theme() === 'dark' ? 'moon' : 'sun'" />
+      <app-icon [name]="themeIcon()" />
     </button>
   `,
   host: { class: 'prefs' },
@@ -21,4 +22,5 @@ import { Icon } from './icon';
 export class Prefs {
   protected i18n = inject(I18n);
   protected theme = inject(ThemeService);
+  protected themeIcon = computed(() => (isDark(this.theme.theme()) ? 'moon' : 'sun'));
 }

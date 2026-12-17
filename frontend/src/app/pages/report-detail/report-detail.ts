@@ -5,15 +5,10 @@ import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { errorKey } from '../../core/errors';
 import { FDatePipe, TPipe } from '../../core/i18n';
-import { Action, ReportDetail } from '../../core/models';
+import { DECISION_ACTIONS, DECISION_REASON_MAX, DECISION_REASON_MIN } from '../../core/constants';
+import { isClosed, isDismiss } from '../../core/predicates';
+import { Action, ReportDetail } from '../../core/types';
 import { Icon } from '../../shared/icon';
-
-const ACTIONS: { action: Action; adminOnly?: boolean }[] = [
-  { action: 'dismiss' },
-  { action: 'remove_post' },
-  { action: 'warn_author' },
-  { action: 'suspend_author', adminOnly: true },
-];
 
 // One report with its post, and the decision form.
 // 3 clicks: open the report (queue) -> click an action -> click "Confirm" (after typing the reason).
@@ -36,10 +31,12 @@ export class ReportDetailPage implements OnInit {
   reason = signal('');
 
   // the suspend tile only exists for admins (the API refuses moderators anyway)
-  actions = computed(() => ACTIONS.filter((a) => !a.adminOnly || this.auth.isAdmin()));
-  reasonValid = computed(() => this.reason().trim().length >= 5);
+  isClosed = isClosed; // used by the template
+  reasonMax = DECISION_REASON_MAX;
+  actions = computed(() => DECISION_ACTIONS.filter((a) => !a.adminOnly || this.auth.isAdmin()));
+  reasonValid = computed(() => this.reason().trim().length >= DECISION_REASON_MIN);
   // how many open reports this decision will close
-  willClose = computed(() => (this.selected() === 'dismiss' ? 1 : (this.report()?.openReportsOnPost ?? 1)));
+  willClose = computed(() => (isDismiss(this.selected()) ? 1 : (this.report()?.openReportsOnPost ?? 1)));
 
   private id = this.route.snapshot.paramMap.get('id')!;
 

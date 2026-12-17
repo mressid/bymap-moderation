@@ -1,7 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-
-const SHOW_DELAY = 120; // ms: a request faster than this never shows the bar (no flicker)
-const MIN_VISIBLE = 400; // ms: once shown, the bar stays at least this long (no flash)
+import { LOADING_MIN_VISIBLE_MS, LOADING_RESET_MS, LOADING_SHOW_DELAY_MS } from './constants';
 
 // State of the top progress bar. The interceptor calls start()/end() for every HTTP request;
 // while at least one is in flight the bar trickles towards 90%, and it jumps to 100% when all are done.
@@ -18,7 +16,7 @@ export class LoadingService {
   start() {
     this.pending++;
     if (this.pending === 1 && !this.showTimer) {
-      this.showTimer = setTimeout(() => this.show(), SHOW_DELAY);
+      this.showTimer = setTimeout(() => this.show(), LOADING_SHOW_DELAY_MS);
     }
   }
 
@@ -32,11 +30,11 @@ export class LoadingService {
 
     clearInterval(this.trickleTimer);
     this.progress.set(100);
-    const stayFor = Math.max(0, MIN_VISIBLE - (Date.now() - this.shownAt));
+    const stayFor = Math.max(0, LOADING_MIN_VISIBLE_MS - (Date.now() - this.shownAt));
     setTimeout(() => {
       if (this.pending > 0) return; // a new request started meanwhile: keep the bar
       this.visible.set(false);
-      setTimeout(() => !this.visible() && this.progress.set(0), 300); // reset once faded out
+      setTimeout(() => !this.visible() && this.progress.set(0), LOADING_RESET_MS); // reset once faded out
     }, stayFor + 150);
   }
 

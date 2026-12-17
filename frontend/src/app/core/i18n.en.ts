@@ -42,6 +42,7 @@ export const EN = {
   'error.invalid': 'Invalid input.',
   'error.forbidden': 'You are not allowed to do this.',
   'error.notFound': 'Not found.',
+  'error.timeout': 'The server took too long to answer. Please try again.',
   'error.closed': 'This report is already closed.',
   'error.load': 'Could not load the data.',
 
@@ -74,6 +75,8 @@ export const EN = {
   'queue.search': 'Search in posts…',
   'queue.reason': 'Reason',
   'queue.city': 'City',
+  'view.table': 'Table view',
+  'view.cards': 'Cards view',
   'queue.empty': 'No report matches these filters.',
   'queue.review': 'Review',
   'queue.view': 'View',

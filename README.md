@@ -10,7 +10,8 @@ Node.js / Express + MongoDB (Mongoose) + Angular. All data is synthetic.
 
 ```bash
 # 1. configuration (the .env file is git-ignored)
-cp .env.example .env            # then replace JWT_SECRET with a long random string
+cp .env.example .env            # then replace JWT_SECRET with a long random string,
+                                # and choose SEED_DEMO_PASSWORD (the password of the demo accounts)
 
 # 2. database
 docker compose up -d mongo
@@ -30,7 +31,7 @@ npm start                       # /api is proxied to localhost:3000
 **Everything in Docker for the API** (MongoDB + API, then seed inside the container):
 
 ```bash
-cp .env.example .env            # set JWT_SECRET
+cp .env.example .env            # set JWT_SECRET and SEED_DEMO_PASSWORD
 docker compose up -d --build
 docker compose exec api npx ts-node src/seed/seed.ts
 cd frontend && npm install && npm start
@@ -44,13 +45,15 @@ the MongoDB binary once, about 140 MB).
 
 ## Demo accounts
 
-Created by `npm run seed`. All accounts share the same demo password.
+Created by `npm run seed`. All accounts share one demo password, which is **not in the code**: it is the value of
+`SEED_DEMO_PASSWORD` in your `.env` (the seed refuses to run without it, and never prints it). The committed
+`.env.example` suggests a value for a quick start.
 
-| Role | Email | Password | Can do |
-|---|---|---|---|
-| admin | `admin@demo.test` | `Demo1234!` | everything, including suspending accounts and reading the audit log |
-| moderator | `moderator1@demo.test`, `moderator2@demo.test` | `Demo1234!` | queue, decisions (except suspend), statistics |
-| user | `user1@demo.test` … `user47@demo.test` | `Demo1234!` | authors and reporters in the data; **cannot log in** to the console |
+| Role | Email | Can do |
+|---|---|---|
+| admin | `admin@demo.test` | everything, including suspending accounts and reading the audit log |
+| moderator | `moderator1@demo.test`, `moderator2@demo.test` | queue, decisions (except suspend), statistics |
+| user | `user1@demo.test` … `user47@demo.test` | authors and reporters in the data; **cannot log in** to the console |
 
 ## Seed data
 
@@ -101,7 +104,28 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
 ## Technical choices
 
 - **Layers:** `routes/` (HTTP + zod validation) → `services/` (business rules: `moderation.ts`, `stats.ts`, `audit.ts`)
-  → `models/` (Mongoose). Middleware handle auth, roles and errors. Small files, one job each.
+  → `models/` (Mongoose). Middleware handle auth, roles, errors and timeouts. Small files, one job each.
+- **Types and constants in their own files:** backend `src/constants.ts` (allowed values, business rules, time units,
+  timeouts) and `src/types.ts`; frontend `core/constants.ts` (storage keys, page sizes, durations, cache rules) and
+  `core/types.ts`. The schemas, zod validation and TypeScript types all derive from the same constant lists, so a
+  value (for example a report reason) is defined once.
+- **Named predicates instead of inline comparisons:** `utils/predicates.ts` (backend) and `core/predicates.ts`
+  (frontend) hold small helpers such as `isAdmin(user)`, `isStaff(user)`, `isOpen(report)`, `isDismiss(action)`,
+  `isNull(value)`, so the code reads `if (!isAdmin(actor))` instead of repeating `actor.role !== 'admin'`.
+  Theme, language and view mode have type guards (`isTheme`, `isLang`, `isViewMode`) built from the constant lists.
+- **Timeouts:** backend: MongoDB connection (5 s) and socket (30 s), `maxTimeMS` (10 s) on the list, search and stats
+  queries, and a middleware that answers 503 when a request lasts more than 15 s. Frontend: an interceptor fails any
+  API call that gets no answer within 15 s, and the UI shows a translated "the server took too long" message.
+- **Frontend cache (`core/cache/`):** GET answers listed in `CACHE_RULES` are cached in the browser: cities for 5 min,
+  statistics for 30 s, queue pages for 15 s. A hit is instant (no request, no progress bar), so going back to a tab or
+  page is immediate. Any write (a decision, a login) clears the whole cache, and so does logging out, so nothing stale or
+  belonging to another user is ever shown. The audit log and the report detail are never cached.
+  **The cache solution is pluggable:** the app only knows the `CacheStore` interface, injected through the `CACHE_STORE`
+  token. `provideCache()` in `app.config.ts` picks the solution (`memory`, built on the `lru-cache` library, with a
+  per-entry time to live and least-recently-used eviction, or `none` to switch caching off). To use another solution
+  (for example `sessionStorage`), write a class that implements `CacheStore` and provide it for the token.
+- **Cards or table:** the queue can be shown as a table or as cards (switch at the top right of the list); the choice is
+  remembered in `localStorage`.
 - **Decision without transaction:** the docker MongoDB is a standalone node, which has no multi-document transactions.
   The decision first closes the target report with one atomic `findOneAndUpdate({status: 'open'})`. Two moderators
   deciding at the same time: one wins, the other gets 409, and the effect (a warning, for example) is applied only once
@@ -172,16 +196,22 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
 - **Every request is slowed to at least 250 ms on purpose** (smoother loading animations). That is a UX choice, not a
   performance feature: on a real deployment it should be tuned or removed.
 - **Server error messages are in English**: the UI maps HTTP status codes to translated messages instead of showing them.
-- **Frontend has no automated tests**; I checked the main flow by hand in a browser (login, queue, search, pagination,
-  decision, audit, stats, French and English, light and dark). The reason / city filters and the moderator view were
-  not exercised in the browser; the permissions are covered by API tests.
+- **Frontend tests only cover the cache and the predicates** (14 unit tests); the rest of the UI I checked by hand in a browser (login, queue
+  in table and cards view, search, pagination, decision, audit, stats, French and English, light and dark). The reason /
+  city filters and the moderator view were not exercised in the browser; the permissions are covered by API tests.
 - `npm run seed` **wipes the database**: development only.
 - Docker Compose runs MongoDB and the API; the Angular app is started with `npm start`.
-- Statistics are computed on the fly (no cache): fine for this data size, not for millions of reports.
+- Statistics are computed on the fly by the API (the cache is in the browser only, 30 s): fine for this data size, not for
+  millions of reports.
+- **Browser cache can be a little stale:** a queue page can be up to 15 s behind another moderator's actions (a decision
+  you make yourself clears it at once). Decisions are still checked by the API, which answers 409 on a closed report.
+- The cache is per browser tab (memory): it does not survive a page reload.
 
 ## Tests
 
-`cd backend && npm test`: 36 tests, Jest + Supertest on the real Express app, with `mongodb-memory-server`.
+**Backend:** `cd backend && npm test`: 43 tests, Jest + Supertest on the real Express app, with `mongodb-memory-server`.
+The test users get a random password generated at every run.
+**Frontend:** `cd frontend && npx ng test --watch=false`: 14 unit tests (Vitest) on the cache and the predicates.
 
 | File | Covers |
 |---|---|
@@ -189,6 +219,8 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
 | `reports.test.ts` | oldest-first ordering and pagination, filters, detail view, mandatory reason (missing and blank), decision closes **all** open reports of a post, `dismiss` closes one, warn increments warnings, **moderator cannot suspend (403, nothing changed)** / admin can, decided twice → 409, two simultaneous decisions → one wins, audit entry with before / after |
 | `stats.test.ts` | totals, per city, mean handling time, zero-filled days, window, validation |
 | `dashboard.test.ts` | search by word (case-insensitive, combined with other filters), open backlog and oldest open report, mean handling time per day |
+| `predicates.test.ts` | the small helpers (`isAdmin`, `isStaff`, `isOpen`, `isNull`...) |
+| `timeout.test.ts` | a request that exceeds the limit gets 503, a fast one is untouched |
 | `health.test.ts` | health check; every model is registered at startup (regression: a missing import made the detail endpoint crash) |
 
 ## Usage de l'IA

@@ -3,11 +3,11 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { errorKey } from '../../core/errors';
 import { I18n, TPipe } from '../../core/i18n';
-import { Stats } from '../../core/models';
-import { BarChart, BarPoint } from '../../shared/bar-chart';
+import { HOUR_MS, STATS_DEFAULT_DAYS, STATS_PERIODS } from '../../core/constants';
+import { isNull } from '../../core/predicates';
+import { BarPoint, Stats } from '../../core/types';
+import { BarChart } from '../../shared/bar-chart';
 import { Kpi } from '../../shared/kpi-card';
-
-const HOUR = 3600 * 1000;
 
 // Statistics: reports received / processed per day and per city, mean handling time.
 @Component({
@@ -19,7 +19,8 @@ export class StatsPage implements OnInit {
   private api = inject(ApiService);
   private i18n = inject(I18n);
 
-  days = signal(30);
+  days = signal(STATS_DEFAULT_DAYS);
+  periods = STATS_PERIODS;
   stats = signal<Stats | null>(null);
   errorKey = signal('');
 
@@ -49,7 +50,7 @@ export class StatsPage implements OnInit {
   }
 
   hours(h: number | null) {
-    return h === null ? this.i18n.t('common.none') : this.i18n.duration(h * HOUR);
+    return isNull(h) ? this.i18n.t('common.none') : this.i18n.duration(h * HOUR_MS);
   }
 
   pct(n: number) {

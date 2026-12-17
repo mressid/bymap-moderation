@@ -1,10 +1,12 @@
 import { Injectable, Pipe, PipeTransform, inject, signal } from '@angular/core';
+import { STORAGE_KEYS } from './constants';
 import { EN, TextKey } from './i18n.en';
 import { FR } from './i18n.fr';
+import { isFrench, isLang } from './predicates';
+import { Lang } from './types';
 
-export type Lang = 'en' | 'fr';
 const DICTIONARIES: Record<Lang, Record<string, string>> = { en: EN, fr: FR };
-const STORAGE_KEY = 'lang';
+const STORAGE_KEY = STORAGE_KEYS.lang;
 
 // Tiny home-made translation layer: the current language is a signal, so every
 // text bound to it updates instantly when the user switches (no reload).
@@ -14,7 +16,7 @@ export class I18n {
 
   private initial(): Lang {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'en' || saved === 'fr') return saved;
+    if (isLang(saved)) return saved;
     return navigator.language.toLowerCase().startsWith('fr') ? 'fr' : 'en';
   }
 
@@ -25,7 +27,7 @@ export class I18n {
   }
 
   toggle() {
-    this.setLang(this.lang() === 'fr' ? 'en' : 'fr');
+    this.setLang(isFrench(this.lang()) ? 'en' : 'fr');
   }
 
   /** Text for a key, with {placeholders} replaced. A missing key shows the key itself. */

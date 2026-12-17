@@ -57,7 +57,7 @@
     </section>
   </div>
 
-  @if (r.status === 'closed' && r.decision; as d) {
+  @if (isClosed(r) && r.decision; as d) {
     <section class="card">
       <h2>{{ 'detail.decision' | t }}</h2>
       <dl class="kv">
@@ -83,7 +83,7 @@
         @if (selected()) {
           <label class="field">
             {{ 'detail.reasonLabel' | t }}
-            <textarea rows="3" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+            <textarea rows="3" [attr.maxlength]="reasonMax" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
           </label>
           <div class="footer">
             <span class="hint">{{ 'detail.willClose' | t: { n: willClose() } }}</span>

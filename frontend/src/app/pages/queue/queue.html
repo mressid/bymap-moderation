@@ -23,9 +23,11 @@
 
 <section class="panel">
   <div class="tabs" role="tablist">
-    <button type="button" class="tab" role="tab" [class.active]="state.status() === 'open'" (click)="setStatus('open')">{{ 'status.open' | t }}</button>
-    <button type="button" class="tab" role="tab" [class.active]="state.status() === 'closed'" (click)="setStatus('closed')">{{ 'status.closed' | t }}</button>
-    <button type="button" class="tab" role="tab" [class.active]="state.status() === ''" (click)="setStatus('')">{{ 'status.all' | t }}</button>
+    @for (tab of statusTabs; track tab) {
+      <button type="button" class="tab" role="tab" [class.active]="state.status() === tab" [attr.aria-selected]="state.status() === tab" (click)="setStatus(tab)">
+        {{ 'status.' + (tab || 'all') | t }}
+      </button>
+    }
   </div>
 
   <div class="toolbar">
@@ -48,12 +50,22 @@
     @if (state.hasFilters()) {
       <button type="button" class="btn ghost" (click)="clearFilters()"><app-icon name="x" /> {{ 'common.clear' | t }}</button>
     }
+    <span class="spacer"></span>
+    <div class="view-switch" role="group">
+      @for (v of viewModes; track v) {
+        <button type="button" [class.active]="state.view() === v" [attr.aria-pressed]="state.view() === v"
+                [attr.title]="'view.' + v | t" [attr.aria-label]="'view.' + v | t" (click)="setView(v)">
+          <app-icon [name]="viewIcon(v)" />
+        </button>
+      }
+    </div>
   </div>
 
   @if (error()) {
     <p class="error">{{ error() | t }}</p>
   }
 
+  @if (isTable()) {
   <div class="table-wrap">
     <table>
       <thead>
@@ -87,7 +99,7 @@
             <td class="muted nowrap">{{ elapsed(r) | dur }}</td>
             <td class="actions-cell">
               <a class="row-link" [routerLink]="['/reports', r._id]" (click)="$event.stopPropagation()">
-                {{ (r.status === 'open' ? 'queue.review' : 'queue.view') | t }} <app-icon name="arrow-right" />
+                {{ linkKey(r) | t }} <app-icon name="arrow-right" />
               </a>
             </td>
           </tr>
@@ -98,6 +110,39 @@
       </tbody>
     </table>
   </div>
+  } @else {
+    <div class="cards-grid" [class.loading]="loading()">
+      @if (showSkeleton()) {
+        @for (n of skeletonRows; track $index) {
+          <article class="report-card" aria-busy="true">
+            <span class="skeleton" style="width: 45%"></span>
+            <span class="skeleton" style="width: 100%; height: 3.2rem"></span>
+            <span class="skeleton" style="width: 60%"></span>
+          </article>
+        }
+      } @else {
+        @for (r of items(); track r._id) {
+          <article class="report-card row-in" [style.--i]="$index" tabindex="0" (click)="open(r._id)" (keydown.enter)="open(r._id)">
+            <header>
+              <span class="chip {{ r.reason }}">{{ 'reason.' + r.reason | t }}</span>
+              <span class="chip {{ r.status }}">{{ 'status.' + r.status | t }}</span>
+              <span class="spacer"></span>
+              <span class="muted">{{ r.createdAt | fdate: 'day' }}</span>
+            </header>
+            <p class="card-text">{{ r.post.text }}</p>
+            <footer>
+              <span class="muted">{{ r.city.name }} · {{ elapsed(r) | dur }}</span>
+              <a class="row-link" [routerLink]="['/reports', r._id]" (click)="$event.stopPropagation()">
+                {{ linkKey(r) | t }} <app-icon name="arrow-right" />
+              </a>
+            </footer>
+          </article>
+        } @empty {
+          <p class="empty cards-empty">{{ 'queue.empty' | t }}</p>
+        }
+      }
+    </div>
+  }
 
   <app-pager [page]="state.page()" [total]="total()" [limit]="state.limit()" (pageChange)="goTo($event)" (limitChange)="setLimit($event)" />
 </section>

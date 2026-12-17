@@ -161,3 +161,22 @@ tr.skel-row td { padding-top: 0.95rem; padding-bottom: 0.95rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+// ---- cards view of the queue -----------------------------------------------------------
+.view-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  button { display: grid; place-items: center; width: 34px; height: 32px; border: 0; background: var(--surface); color: var(--text-muted); cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease;
+    &:hover { background: var(--surface-2); color: var(--text); }
+    &.active { background: var(--accent-soft); color: var(--accent); }
+    & + button { border-left: 1px solid var(--border); }
+  }
+}
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; padding: 12px 1.2rem 16px; transition: opacity 0.15s ease; &.loading { opacity: 0.55; } }
+.report-card { display: flex; flex-direction: column; gap: 0.7rem; padding: 0.9rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  &[aria-busy='true'] { cursor: default; }
+  &:not([aria-busy='true']):hover { border-color: var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); transform: translateY(-2px); }
+  header, footer { display: flex; align-items: center; gap: 0.4rem; }
+  header .spacer { flex: 1; }
+  footer { justify-content: space-between; margin-top: auto; font-size: 0.85rem; }
+  .card-text { margin: 0; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 4.35em; }
+}
+.cards-empty { grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 2.5rem 1rem; }

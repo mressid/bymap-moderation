@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { isNotNull } from '../core/predicates';
 
 const W = 120;
 const H = 36;
@@ -30,14 +31,14 @@ export class Sparkline {
 
   private points = computed(() => {
     const v = this.values();
-    const nums = v.filter((x): x is number => x !== null);
+    const nums = v.filter(isNotNull);
     if (nums.length < 2) return [];
     const max = Math.max(...nums);
     const min = Math.min(...nums);
     const range = max - min || 1;
     return v
       .map((y, i) => ({ y, x: (i / (v.length - 1)) * W }))
-      .filter((p): p is { x: number; y: number } => p.y !== null)
+      .filter((p): p is { x: number; y: number } => isNotNull(p.y))
       .map((p) => ({ x: p.x, y: H - PAD - ((p.y - min) / range) * (H - 2 * PAD) }));
   });
 

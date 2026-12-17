@@ -6,13 +6,13 @@ import { EMPTY, Subject, catchError, debounceTime, distinctUntilChanged, switchM
 import { ApiService } from '../../core/api.service';
 import { errorKey } from '../../core/errors';
 import { FDatePipe, DurPipe, I18n, TPipe } from '../../core/i18n';
-import { City, REASONS, ReportListItem, Stats } from '../../core/models';
+import { KPI_FETCH_DAYS, KPI_WINDOW_DAYS, HOUR_MS, REASONS, SEARCH_DEBOUNCE_MS, SKELETON_ROWS, VIEW_MODES } from '../../core/constants';
+import { isClosed, isNull, isOpen, isTableView } from '../../core/predicates';
+import { City, ReportListItem, Stats, ViewMode } from '../../core/types';
 import { QueueState } from '../../core/queue-state';
 import { Icon } from '../../shared/icon';
 import { Kpi } from '../../shared/kpi-card';
 import { Pager } from '../../shared/pager';
-
-const HOUR = 3600 * 1000;
 
 // Moderation queue = the dashboard home: KPI strip, status tabs, search + filters, paginated table.
 @Component({
@@ -27,6 +27,9 @@ export class Queue implements OnInit {
   protected state = inject(QueueState);
 
   reasons = REASONS;
+  viewModes = VIEW_MODES;
+  statusTabs = ['open', 'closed', '']; // '' = all
+  isTable = computed(() => isTableView(this.state.view()));
   cities = signal<City[]>([]);
   items = signal<ReportListItem[]>([]);
   total = signal(0);
@@ -37,7 +40,7 @@ export class Queue implements OnInit {
   now = Date.now();
 
   // placeholders shown while the first page loads
-  skeletonRows = Array.from({ length: 8 });
+  skeletonRows = Array.from({ length: SKELETON_ROWS });
   skeletonWidths = [120, 300, 60, 70, 60, 60, 50];
   showSkeleton = computed(() => this.loading() && this.items().length === 0);
 
@@ -80,9 +83,9 @@ export class Queue implements OnInit {
         this.loading.set(false);
       });
 
-    // typing in the search box: wait 300 ms of silence before asking the server
+    // typing in the search box: wait for a short silence before asking the server
     this.search$
-      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(inject(DestroyRef)))
+      .pipe(debounceTime(SEARCH_DEBOUNCE_MS), distinctUntilChanged(), takeUntilDestroyed(inject(DestroyRef)))
       .subscribe((q) => {
         this.state.search.set(q);
         this.state.page.set(1);
@@ -92,7 +95,7 @@ export class Queue implements OnInit {
 
   ngOnInit() {
     this.api.listCities().subscribe((c) => this.cities.set(c));
-    this.api.getStats(14).subscribe({
+    this.api.getStats(KPI_FETCH_DAYS).subscribe({
       next: (s) => {
         this.stats.set(s);
         this.statsLoading.set(false);
@@ -103,32 +106,33 @@ export class Queue implements OnInit {
   }
 
   // ---- KPI strip ------------------------------------------------------------
-  private last14 = computed(() => this.stats()?.perDay.slice(-14) ?? []);
+  private lastDays = computed(() => this.stats()?.perDay.slice(-KPI_FETCH_DAYS) ?? []);
   private sum = (rows: { received: number; processed: number }[], key: 'received' | 'processed') =>
     rows.reduce((s, r) => s + r[key], 0);
   private trend(key: 'received' | 'processed'): number | null {
-    const days = this.last14();
-    if (days.length < 14) return null;
-    const previous = this.sum(days.slice(0, 7), key);
-    const current = this.sum(days.slice(7), key);
+    const days = this.lastDays();
+    if (days.length < KPI_FETCH_DAYS) return null;
+    const previous = this.sum(days.slice(0, KPI_WINDOW_DAYS), key);
+    const current = this.sum(days.slice(KPI_WINDOW_DAYS), key);
     return previous === 0 ? null : ((current - previous) / previous) * 100;
   }
 
   kpis = computed(() => {
     const s = this.stats();
     if (!s) return null;
-    const days = this.last14();
+    const days = this.lastDays();
+    const current = days.slice(KPI_WINDOW_DAYS);
     const oldest = s.open.oldestAt ? this.i18n.duration(this.now - new Date(s.open.oldestAt).getTime()) : '';
     return {
       open: String(s.open.count),
       oldest: oldest ? this.i18n.t('kpi.oldest', { age: oldest }) : '',
-      received: String(this.sum(days.slice(7), 'received')),
+      received: String(this.sum(current, 'received')),
       receivedDelta: this.trend('received'),
       receivedSeries: days.map((d) => d.received),
-      processed: String(this.sum(days.slice(7), 'processed')),
+      processed: String(this.sum(current, 'processed')),
       processedDelta: this.trend('processed'),
       processedSeries: days.map((d) => d.processed),
-      handling: s.meanHandlingHours === null ? this.i18n.t('common.none') : this.i18n.duration(s.meanHandlingHours * HOUR),
+      handling: isNull(s.meanHandlingHours) ? this.i18n.t('common.none') : this.i18n.duration(s.meanHandlingHours * HOUR_MS),
       handlingSeries: days.map((d) => d.meanHandlingHours),
     };
   });
@@ -158,6 +162,19 @@ export class Queue implements OnInit {
     this.reload$.next();
   }
 
+  // text of the link of a row / card: open reports are reviewed, closed ones only viewed
+  linkKey(r: ReportListItem) {
+    return isOpen(r) ? 'queue.review' : 'queue.view';
+  }
+
+  viewIcon(view: ViewMode) {
+    return isTableView(view) ? 'table' : 'grid';
+  }
+
+  setView(view: ViewMode) {
+    this.state.setView(view);
+  }
+
   setLimit(limit: number) {
     this.state.limit.set(limit);
     this.resetAndReload();
@@ -169,7 +186,7 @@ export class Queue implements OnInit {
 
   // open report: how long it has been waiting; closed report: how long it took
   elapsed(r: ReportListItem): number {
-    const end = r.status === 'closed' && r.closedAt ? new Date(r.closedAt).getTime() : this.now;
+    const end = isClosed(r) && r.closedAt ? new Date(r.closedAt).getTime() : this.now;
     return end - new Date(r.createdAt).getTime();
   }
 

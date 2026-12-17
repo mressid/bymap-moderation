@@ -44,6 +44,7 @@ export const FR: Record<TextKey, string> = {
   'error.invalid': 'Saisie invalide.',
   'error.forbidden': "Vous n'avez pas le droit d'effectuer cette action.",
   'error.notFound': 'Introuvable.',
+  'error.timeout': 'Le serveur met trop de temps à répondre. Veuillez réessayer.',
   'error.closed': 'Ce signalement est déjà fermé.',
   'error.load': 'Impossible de charger les données.',
 
@@ -76,6 +77,8 @@ export const FR: Record<TextKey, string> = {
   'queue.search': 'Rechercher dans les posts…',
   'queue.reason': 'Motif',
   'queue.city': 'Ville',
+  'view.table': 'Vue tableau',
+  'view.cards': 'Vue cartes',
   'queue.empty': 'Aucun signalement ne correspond à ces filtres.',
   'queue.review': 'Traiter',
   'queue.view': 'Voir',
