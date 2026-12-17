@@ -1,0 +1,18 @@
+@if (auth.user(); as user) {
+  <header class="topbar">
+    <strong>ByMap Moderation</strong>
+    <nav>
+      <a routerLink="/queue" routerLinkActive="active">Queue</a>
+      <a routerLink="/stats" routerLinkActive="active">Statistics</a>
+      @if (auth.isAdmin()) {
+        <a routerLink="/audit" routerLinkActive="active">Audit log</a>
+      }
+    </nav>
+    <span class="spacer"></span>
+    <span class="who">{{ user.email }} <span class="badge">{{ user.role }}</span></span>
+    <button type="button" (click)="auth.logout()">Log out</button>
+  </header>
+}
+<main>
+  <router-outlet />
+</main>

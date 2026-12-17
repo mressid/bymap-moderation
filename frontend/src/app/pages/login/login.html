@@ -1,0 +1,15 @@
+<form class="card login" (ngSubmit)="submit()">
+  <h1>Moderation console</h1>
+  <label>
+    Email
+    <input type="email" name="email" autocomplete="username" required [ngModel]="email()" (ngModelChange)="email.set($event)" />
+  </label>
+  <label>
+    Password
+    <input type="password" name="password" autocomplete="current-password" required [ngModel]="password()" (ngModelChange)="password.set($event)" />
+  </label>
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+  <button type="submit" class="primary" [disabled]="busy() || !email() || !password()">Log in</button>
+</form>

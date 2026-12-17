@@ -1,0 +1,36 @@
+<h1>Audit log</h1>
+<p class="hint">Read-only, newest first. Entries cannot be edited or deleted.</p>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+<table>
+  <thead>
+    <tr><th>When</th><th>Who</th><th>Action</th><th>Target</th><th>Reason</th><th>Before → after</th></tr>
+  </thead>
+  <tbody>
+    @for (e of items(); track e._id) {
+      <tr>
+        <td>{{ e.at | date: 'dd/MM/yy HH:mm:ss' }}</td>
+        <td>{{ e.actor.email }}</td>
+        <td>{{ e.action }}</td>
+        <td>{{ e.targetType }} <small>{{ e.targetId.slice(-6) }}</small></td>
+        <td>{{ e.reason ?? '' }}</td>
+        <td>
+          @if (e.before || e.after) {
+            <details>
+              <summary>show</summary>
+              <pre>before: {{ e.before | json }}
+after: {{ e.after | json }}</pre>
+            </details>
+          }
+        </td>
+      </tr>
+    } @empty {
+      <tr><td colspan="6" class="empty">No entry.</td></tr>
+    }
+  </tbody>
+</table>
+
+<app-pager [page]="page()" [total]="total()" [limit]="limit" (pageChange)="goTo($event)" />

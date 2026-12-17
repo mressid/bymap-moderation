@@ -1,0 +1,65 @@
+<p><a routerLink="/queue">← Back to the queue</a></p>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+@if (report(); as r) {
+  <h1>Report <span class="tag {{ r.reason }}">{{ r.reason }}</span></h1>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Post</h2>
+      <blockquote>{{ r.post.text }}</blockquote>
+      <dl>
+        <dt>Post status</dt><dd>{{ r.post.status }}</dd>
+        <dt>Zone / city</dt><dd>{{ r.post.zone.name }} / {{ r.city.name }}</dd>
+        <dt>Posted</dt><dd>{{ r.post.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        <dt>Author</dt>
+        <dd>{{ r.post.author.email }} ({{ r.post.author.status }}, {{ r.post.author.warnings }} warning(s))</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Report</h2>
+      <dl>
+        <dt>Reported by</dt><dd>{{ r.reporter.email }}</dd>
+        <dt>Reported on</dt><dd>{{ r.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        <dt>Status</dt><dd>{{ r.status }}</dd>
+        <dt>Open reports on this post</dt><dd>{{ r.openReportsOnPost }}</dd>
+      </dl>
+    </section>
+  </div>
+
+  @if (r.status === 'closed' && r.decision; as d) {
+    <section class="card">
+      <h2>Decision</h2>
+      <dl>
+        <dt>Action</dt><dd>{{ d.action }}</dd>
+        <dt>Reason</dt><dd>{{ d.reason }}</dd>
+        <dt>By</dt><dd>{{ decidedBy(d) }}</dd>
+        <dt>On</dt><dd>{{ d.at | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      </dl>
+    </section>
+  } @else {
+    <section class="card">
+      <h2>Decision</h2>
+      <div class="actions">
+        @for (a of actions(); track a.action) {
+          <button type="button" [class.selected]="selected() === a.action" (click)="selected.set(a.action)">
+            {{ a.label }}
+          </button>
+        }
+      </div>
+
+      @if (selected()) {
+        <label>
+          Written reason (required, min 5 characters)
+          <textarea rows="3" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+        </label>
+        <p class="hint">This decision will close {{ willClose() }} open report(s).</p>
+        <button type="button" class="primary" [disabled]="!reasonValid() || busy()" (click)="confirm()">Confirm</button>
+      }
+    </section>
+  }
+}

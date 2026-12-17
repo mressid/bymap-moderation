@@ -1,0 +1,56 @@
+<h1>Moderation queue</h1>
+
+<div class="filters">
+  <label>
+    Status
+    <select [ngModel]="status()" (ngModelChange)="status.set($event); onFilter()">
+      <option value="">All</option>
+      <option value="open">Open</option>
+      <option value="closed">Closed</option>
+    </select>
+  </label>
+  <label>
+    Reason
+    <select [ngModel]="reason()" (ngModelChange)="reason.set($event); onFilter()">
+      <option value="">All</option>
+      @for (r of reasons; track r) {
+        <option [value]="r">{{ r }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    City
+    <select [ngModel]="city()" (ngModelChange)="city.set($event); onFilter()">
+      <option value="">All</option>
+      @for (c of cities(); track c._id) {
+        <option [value]="c._id">{{ c.name }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+<table>
+  <thead>
+    <tr><th>Reported</th><th>City</th><th>Reason</th><th>Post</th><th>Status</th><th></th></tr>
+  </thead>
+  <tbody>
+    @for (r of items(); track r._id) {
+      <tr>
+        <td>{{ r.createdAt | date: 'dd/MM/yy HH:mm' }}</td>
+        <td>{{ r.city.name }}</td>
+        <td><span class="tag {{ r.reason }}">{{ r.reason }}</span></td>
+        <td>{{ excerpt(r.post.text) }}</td>
+        <td>{{ r.status }}</td>
+        <td><a [routerLink]="['/reports', r._id]">{{ r.status === 'open' ? 'Review' : 'View' }}</a></td>
+      </tr>
+    } @empty {
+      <tr><td colspan="6" class="empty">{{ loading() ? 'Loading…' : 'No report matches these filters.' }}</td></tr>
+    }
+  </tbody>
+</table>
+
+<app-pager [page]="page()" [total]="total()" [limit]="limit" (pageChange)="goTo($event)" />

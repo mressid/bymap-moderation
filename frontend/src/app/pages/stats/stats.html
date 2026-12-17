@@ -1,0 +1,46 @@
+<h1>Statistics</h1>
+
+<label class="inline">
+  Period
+  <select [ngModel]="days()" (ngModelChange)="days.set(+$event); load()">
+    <option [ngValue]="7">Last 7 days</option>
+    <option [ngValue]="14">Last 14 days</option>
+    <option [ngValue]="30">Last 30 days</option>
+  </select>
+</label>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+@if (stats(); as s) {
+  <div class="cards">
+    <div class="card"><span class="big">{{ s.totals.received }}</span> reports received</div>
+    <div class="card"><span class="big">{{ s.totals.processed }}</span> reports processed</div>
+    <div class="card"><span class="big">{{ hours(s.meanHandlingHours) }}</span> mean handling time</div>
+  </div>
+
+  <h2>Per city</h2>
+  <table>
+    <thead><tr><th>City</th><th>Received</th><th>Processed</th><th>Mean handling time</th></tr></thead>
+    <tbody>
+      @for (c of s.perCity; track c.cityId) {
+        <tr><td>{{ c.city }}</td><td>{{ c.received }}</td><td>{{ c.processed }}</td><td>{{ hours(c.meanHandlingHours) }}</td></tr>
+      }
+    </tbody>
+  </table>
+
+  <h2>Per day</h2>
+  <table>
+    <thead><tr><th>Day</th><th>Received</th><th>Processed</th></tr></thead>
+    <tbody>
+      @for (d of s.perDay; track d.date) {
+        <tr>
+          <td>{{ d.date }}</td>
+          <td class="bar-cell"><span class="bar received" [style.width]="width(d.received)"></span> {{ d.received }}</td>
+          <td class="bar-cell"><span class="bar processed" [style.width]="width(d.processed)"></span> {{ d.processed }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

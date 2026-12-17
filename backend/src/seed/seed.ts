@@ -80,6 +80,7 @@ export async function runSeed() {
     const post = i < 45 ? reportedPosts[i] : pick(reportedPosts);
     const earliest = Math.max(post.createdAt.getTime(), now - 30 * DAY);
     return {
+      _id: new Types.ObjectId(), // known up front so audit entries can point to the report
       post: post._id,
       reporter: pick(regulars.filter((u) => !u._id.equals(post.author)))._id,
       city: cityOfZone.get(String(post.zone))!,
@@ -115,8 +116,8 @@ export async function runSeed() {
     auditEntries.push({
       actor: by._id,
       action: 'report.decide',
-      targetType: 'post',
-      targetId: post._id,
+      targetType: 'report', // same shape as the real decision service
+      targetId: postReports[0]._id,
       reason,
       before: { reportsOpen: postReports.length },
       after: { reportsClosed: postReports.length, action },

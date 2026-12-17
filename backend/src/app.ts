@@ -1,4 +1,5 @@
 import express from 'express';
+import './models'; // registers all models (needed by populate)
 import { authRouter } from './routes/auth';
 import { auditLogsRouter } from './routes/auditLogs';
 import { reportsRouter } from './routes/reports';
