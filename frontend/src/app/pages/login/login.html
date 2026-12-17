@@ -1,6 +1,6 @@
-<div class="login-wrap">
-  <app-prefs />
-  <form class="card login-card" (ngSubmit)="submit()">
+<div class="login-split">
+  <!-- Left section: branding -->
+  <section class="login-hero" aria-hidden="false">
     <div class="brand">
       <div class="brand-logo">B</div>
       <div>
@@ -8,21 +8,38 @@
         <div class="brand-sub">Moderation</div>
       </div>
     </div>
-    <div>
-      <h1>{{ 'login.title' | t }}</h1>
-      <p class="hint">{{ 'login.subtitle' | t }}</p>
+
+    <div class="hero-body">
+      <h2>{{ 'login.hero.title' | t }}</h2>
+      <p>{{ 'login.hero.text' | t }}</p>
+      <ul class="hero-points">
+        <li><app-icon name="check" /> {{ 'login.hero.p1' | t }}</li>
+        <li><app-icon name="check" /> {{ 'login.hero.p2' | t }}</li>
+        <li><app-icon name="check" /> {{ 'login.hero.p3' | t }}</li>
+      </ul>
     </div>
-    <label class="field">
-      {{ 'login.email' | t }}
-      <input type="email" name="email" autocomplete="username" required [ngModel]="email()" (ngModelChange)="email.set($event)" />
-    </label>
-    <label class="field">
-      {{ 'login.password' | t }}
-      <input type="password" name="password" autocomplete="current-password" required [ngModel]="password()" (ngModelChange)="password.set($event)" />
-    </label>
-    @if (errorKey()) {
-      <p class="error" style="margin: 0">{{ errorKey() | t }}</p>
-    }
-    <button type="submit" class="btn primary" [disabled]="busy() || !email() || !password()">{{ 'login.submit' | t }}</button>
-  </form>
+  </section>
+
+  <!-- Right section: the form -->
+  <section class="login-panel">
+    <app-prefs />
+    <form class="login-form" (ngSubmit)="submit()">
+      <div>
+        <h1>{{ 'login.welcome' | t }}</h1>
+        <p class="hint">{{ 'login.title' | t }} — {{ 'login.subtitle' | t }}</p>
+      </div>
+      <label class="field">
+        {{ 'login.email' | t }}
+        <input type="email" name="email" autocomplete="username" required [ngModel]="email()" (ngModelChange)="email.set($event)" />
+      </label>
+      <label class="field">
+        {{ 'login.password' | t }}
+        <input type="password" name="password" autocomplete="current-password" required [ngModel]="password()" (ngModelChange)="password.set($event)" />
+      </label>
+      @if (errorKey()) {
+        <p class="error" style="margin: 0">{{ errorKey() | t }}</p>
+      }
+      <button type="submit" class="btn primary" [disabled]="busy() || !email() || !password()">{{ 'login.submit' | t }}</button>
+    </form>
+  </section>
 </div>

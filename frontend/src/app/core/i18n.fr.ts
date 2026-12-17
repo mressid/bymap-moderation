@@ -51,6 +51,12 @@ export const FR: Record<TextKey, string> = {
   'time.h': 'h',
   'time.m': 'min',
 
+  'login.hero.title': 'Gardez votre communauté en sécurité',
+  'login.hero.text': 'Examinez les signalements, prenez une décision et gardez une trace complète de chaque action.',
+  'login.hero.p1': 'Traitez les signalements en quelques clics',
+  'login.hero.p2': 'Chaque décision est justifiée et auditée',
+  'login.hero.p3': 'Statistiques en direct par jour et par ville',
+  'login.welcome': 'Bon retour',
   'login.title': 'Console de modération',
   'login.subtitle': 'Connectez-vous pour continuer',
   'login.email': 'E-mail',

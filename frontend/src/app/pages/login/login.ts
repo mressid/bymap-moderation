@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { TPipe } from '../../core/i18n';
+import { Icon } from '../../shared/icon';
 import { Prefs } from '../../shared/prefs';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, Prefs, TPipe],
+  imports: [FormsModule, Icon, Prefs, TPipe],
   templateUrl: './login.html',
 })
 export class Login {

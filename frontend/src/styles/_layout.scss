@@ -60,11 +60,35 @@ h2 { font-size: 1rem; margin: 0 0 0.8rem; font-weight: 650; }
 .page-head .spacer { flex: 1; }
 .back-link { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-muted); text-decoration: none; margin-bottom: 0.8rem; font-weight: 500; &:hover { color: var(--text); } }
 
-// login page (no sidebar)
-.login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 1rem; position: relative; }
-.login-wrap .prefs { position: absolute; top: 1rem; right: 1rem; }
-.login-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 1rem; padding: 1.8rem; }
-.login-card .brand { padding: 0; margin-bottom: 0.4rem; }
+// login page: two sections (brand on the left, form on the right), no sidebar
+.login-split { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
+
+.login-hero {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 2.5rem 3rem; color: #fff;
+  background: linear-gradient(145deg, #1b222c 0%, #2a1d16 55%, var(--accent) 140%);
+  // soft decorative circles
+  &::before, &::after { content: ''; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, 0.05); }
+  &::before { width: 420px; height: 420px; right: -140px; bottom: -120px; }
+  &::after { width: 240px; height: 240px; right: 120px; bottom: 160px; background: rgba(255, 255, 255, 0.04); }
+  .brand-sub { color: rgba(255, 255, 255, 0.65); }
+}
+.hero-body { position: relative; z-index: 1; max-width: 460px; }
+.hero-body h2 { font-size: 2rem; line-height: 1.2; margin: 0 0 0.9rem; font-weight: 700; }
+.hero-body p { margin: 0 0 1.6rem; color: rgba(255, 255, 255, 0.75); font-size: 1rem; }
+.hero-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+.hero-points li { display: flex; align-items: center; gap: 0.7rem; color: rgba(255, 255, 255, 0.9); }
+.hero-points app-icon { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); }
+
+.login-panel { position: relative; display: grid; place-items: center; padding: 2rem; background: var(--bg); }
+.login-panel .prefs { position: absolute; top: 1rem; right: 1rem; }
+.login-form { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 1.1rem; }
+.login-form h1 { font-size: 1.6rem; margin-bottom: 0.3rem; }
+
+@media (max-width: 900px) {
+  .login-split { grid-template-columns: 1fr; }
+  .login-hero { display: none; }
+}
 
 // Narrow screens: the sidebar shrinks to icons.
 @media (max-width: 960px) {

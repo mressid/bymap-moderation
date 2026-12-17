@@ -49,6 +49,12 @@ export const EN = {
   'time.h': 'h',
   'time.m': 'min',
 
+  'login.hero.title': 'Keep your community safe',
+  'login.hero.text': 'Review reports, take a decision and keep a full trace of every action.',
+  'login.hero.p1': 'Process reports in just a few clicks',
+  'login.hero.p2': 'Every decision is justified and audited',
+  'login.hero.p3': 'Live statistics by day and by city',
+  'login.welcome': 'Welcome back',
   'login.title': 'Moderation console',
   'login.subtitle': 'Sign in to continue',
   'login.email': 'Email',
