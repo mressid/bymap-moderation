@@ -55,6 +55,19 @@ Created by `npm run seed`. All accounts share one demo password, which is **not 
 | moderator | `moderator1@demo.test`, `moderator2@demo.test` | queue, decisions (except suspend), statistics |
 | user | `user1@demo.test` … `user47@demo.test` | authors and reporters in the data; **cannot log in** to the console |
 
+## Extensions
+
+The brief asks for one or two extensions. Done: **A** and **C**.
+
+| | Extension | Status |
+|---|---|---|
+| A | Simulated notification campaign (audience by city / zone, audience size, quiet hours 22:00 to 08:00 Tunis, max 2 per user per 24 h, send plan, unit tests on quiet hours and the cap, nothing really sent) | done, see "Notification campaigns" in the technical choices |
+| B | Control group of 10%, reproducible | not done |
+| C | GitHub Actions CI | done: `.github/workflows/ci.yml` runs the backend on Node 20 and 22 (build and 79 tests), the frontend on Node 22 (production build and 14 tests), builds the Docker image of the API, and runs an informational `npm audit` |
+
+I could not run GitHub Actions from my machine; I ran the same steps in a fresh clone of the repository (`npm ci`, build, tests,
+Docker build and seed) and they passed.
+
 ## Seed data
 
 3 cities (Tunis, Sfax, Sousse), 10 zones, 50 users (1 admin, 2 moderators, 47 users), 200 posts, 60 reports on 45 posts
@@ -128,10 +141,11 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
   (for example `sessionStorage`), write a class that implements `CacheStore` and provide it for the token.
 - **Right panel and "coming soon" entries:** the dashboard has a right-hand panel (hidden below 1280 px) with widgets that
   use existing data and features: Tunis clock, today's figures and open backlog, workload by city (the statistics call,
-  shared with the queue through the cache), quick filters that jump to the queue by reason, and a decision guide. Two
-  dashed cards (notification campaigns, team activity) and the greyed-out sidebar entries with a "Soon" badge (campaigns,
-  zones, rules, team, users, settings, help, feedback) are placeholders for features that do not exist yet: they are
-  disabled and labelled as such. The sidebar is built from one list (`NAV_SECTIONS` in `core/constants.ts`).
+  shared with the queue through the cache), quick filters that jump to the queue by reason, a decision guide and (for
+  admins) a shortcut to the campaigns. One dashed card (team activity) and the greyed-out sidebar entries with a "Soon"
+  badge (zones, rules, team, users, settings, help, feedback) are placeholders for features that do not exist yet: they
+  are disabled and labelled as such. On short windows the sidebar tightens step by step (and hides the "Soon" entries
+  under 600 px of height) so that it never has to scroll. The sidebar is built from one list (`NAV_SECTIONS` in `core/constants.ts`).
 - **Notification campaigns (extension A, simulated):** an admin page plans a notification for everybody, one city or one zone
   and shows the *send plan* before anything is saved. Audience = regular users who are not suspended (each user has a home
   zone; a city is reached through its zones). Two rules decide when each user is notified: no notification during the quiet
@@ -213,8 +227,13 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
   performance feature: on a real deployment it should be tuned or removed.
 - **Server error messages are in English**: the UI maps HTTP status codes to translated messages instead of showing them.
 - **Frontend tests only cover the cache and the predicates** (14 unit tests); the rest of the UI I checked by hand in a browser (login, queue
-  in table and cards view, search, pagination, decision, audit, stats, French and English, light and dark). The reason /
-  city filters and the moderator view were not exercised in the browser; the permissions are covered by API tests.
+  in table and cards view, search, pagination, decision, audit, stats, campaigns, French and English, light and dark). The city filter and the
+  admin-only Suspend tile were not exercised in the browser; the permissions are covered by API tests.
+- **Campaign cap under concurrency:** two campaigns created at the very same moment for the same users could both be
+  planned before either is saved, and exceed 2 per 24 h. A transaction or a lock per user would prevent it (see the
+  "no transaction" limit above). Nothing is really sent, so the impact is limited to the plan.
+- **Campaign history window:** the cap looks at notifications from 24 h before the start to 14 days after it; an audience of
+  tens of thousands would call for a batched plan.
 - `npm run seed` **wipes the database**: development only.
 - Docker Compose runs MongoDB and the API; the Angular app is started with `npm start`.
 - Statistics are computed on the fly by the API (the cache is in the browser only, 30 s): fine for this data size, not for
