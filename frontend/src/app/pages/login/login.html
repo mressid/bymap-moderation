@@ -39,7 +39,7 @@
       @if (errorKey()) {
         <p class="error" style="margin: 0">{{ errorKey() | t }}</p>
       }
-      <button type="submit" class="btn primary" [disabled]="busy() || !email() || !password()">{{ 'login.submit' | t }}</button>
+      <button type="submit" class="btn primary" [class.loading]="busy()" [disabled]="busy() || !email() || !password()">{{ 'login.submit' | t }}</button>
     </form>
   </section>
 </div>

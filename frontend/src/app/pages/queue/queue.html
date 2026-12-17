@@ -10,6 +10,15 @@
     <app-kpi [label]="'kpi.processed' | t" [value]="k.processed" [delta]="k.processedDelta" [series]="k.processedSeries" />
     <app-kpi [label]="'kpi.handling' | t" [value]="k.handling" [series]="k.handlingSeries" />
   </section>
+} @else if (statsLoading()) {
+  <section class="card kpis" aria-busy="true">
+    @for (n of [1, 2, 3, 4]; track n) {
+      <div class="kpi">
+        <span class="skeleton" style="width: 55%"></span>
+        <span class="skeleton" style="width: 35%; height: 1.7rem; margin-top: 0.5rem"></span>
+      </div>
+    }
+  </section>
 }
 
 <section class="panel">
@@ -59,8 +68,17 @@
         </tr>
       </thead>
       <tbody [class.loading]="loading()">
+        @if (showSkeleton()) {
+          @for (n of skeletonRows; track $index) {
+            <tr class="skel-row">
+              @for (w of skeletonWidths; track $index) {
+                <td><span class="skeleton" [style.width.px]="w"></span></td>
+              }
+            </tr>
+          }
+        } @else {
         @for (r of items(); track r._id) {
-          <tr class="clickable" (click)="open(r._id)">
+          <tr class="clickable row-in" [style.--i]="$index" (click)="open(r._id)">
             <td class="nowrap">{{ r.createdAt | fdate }}</td>
             <td class="post-cell">{{ r.post.text }}</td>
             <td><span class="chip {{ r.reason }}">{{ 'reason.' + r.reason | t }}</span></td>
@@ -74,7 +92,8 @@
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="7" class="empty">{{ (loading() ? 'common.loading' : 'queue.empty') | t }}</td></tr>
+          <tr><td colspan="7" class="empty">{{ 'queue.empty' | t }}</td></tr>
+        }
         }
       </tbody>
     </table>

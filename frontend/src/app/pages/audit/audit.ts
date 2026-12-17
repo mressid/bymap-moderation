@@ -1,5 +1,5 @@
 import { JsonPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ApiService } from '../../core/api.service';
 import { errorKey } from '../../core/errors';
 import { FDatePipe, TPipe } from '../../core/i18n';
@@ -21,6 +21,10 @@ export class AuditPage implements OnInit {
   limit = signal(25);
   loading = signal(false);
   errorKey = signal('');
+
+  skeletonRows = Array.from({ length: 8 });
+  skeletonWidths = [120, 150, 130, 110, 200, 60];
+  showSkeleton = computed(() => this.loading() && this.items().length === 0);
 
   ngOnInit() {
     this.load();

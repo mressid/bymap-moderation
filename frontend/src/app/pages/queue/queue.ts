@@ -33,7 +33,13 @@ export class Queue implements OnInit {
   loading = signal(false);
   error = signal('');
   stats = signal<Stats | null>(null);
+  statsLoading = signal(true);
   now = Date.now();
+
+  // placeholders shown while the first page loads
+  skeletonRows = Array.from({ length: 8 });
+  skeletonWidths = [120, 300, 60, 70, 60, 60, 50];
+  showSkeleton = computed(() => this.loading() && this.items().length === 0);
 
   // Every reload goes through this stream: switchMap cancels the request still in flight
   // when a newer one starts, so a slow answer can never overwrite a fresher one.
@@ -86,7 +92,13 @@ export class Queue implements OnInit {
 
   ngOnInit() {
     this.api.listCities().subscribe((c) => this.cities.set(c));
-    this.api.getStats(14).subscribe({ next: (s) => this.stats.set(s), error: () => this.stats.set(null) });
+    this.api.getStats(14).subscribe({
+      next: (s) => {
+        this.stats.set(s);
+        this.statsLoading.set(false);
+      },
+      error: () => this.statsLoading.set(false), // no KPI strip if the stats cannot be loaded
+    });
     this.reload$.next();
   }
 

@@ -118,3 +118,46 @@ dl.kv dd { margin: 0; font-weight: 500; }
 // ---- audit -------------------------------------------------------------------------
 details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 pre { margin: 0.5rem 0 0; padding: 0.6rem; border-radius: 8px; background: var(--surface-2); font-size: 0.75rem; white-space: pre-wrap; max-width: 420px; }
+
+// ---- motion ----------------------------------------------------------------------
+// Everything below is switched off for users who asked their system for reduced motion.
+
+// A routed page fades and slides in when it is created (it is rendered right after <router-outlet>).
+router-outlet + * { display: block; animation: page-in 0.28s ease-out both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+
+// Table rows appear one after the other (--i is the row index, capped so long pages stay quick).
+.row-in { animation: row-in 0.3s ease-out both; animation-delay: calc(min(var(--i, 0), 12) * 25ms); }
+@keyframes row-in { from { opacity: 0; transform: translateY(6px); } }
+
+// Skeleton placeholders: grey bars with a moving highlight.
+.skeleton {
+  display: block; height: 0.9rem; border-radius: 6px; max-width: 100%;
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+tr.skel-row td { padding-top: 0.95rem; padding-bottom: 0.95rem; }
+
+// Button with a spinner while its request is running.
+.btn.loading { position: relative; color: transparent; pointer-events: none;
+  &::after {
+    content: ''; position: absolute; width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid var(--accent-contrast); border-right-color: transparent;
+    animation: spin 0.6s linear infinite;
+  }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+// Small eased transitions on interactive things and on the theme change.
+.btn, .pref-btn, .icon-btn, .page-btn, .tab, .nav-link, .action-tile, tbody tr.clickable, .chip, input, select, textarea {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.btn:active:not(:disabled), .action-tile:active { transform: scale(0.98); }
+.card, .panel, .sidebar { transition: background-color 0.2s ease, border-color 0.2s ease; }
+.action-grid + label, .decision-form > label, .decision-form .footer { animation: page-in 0.22s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

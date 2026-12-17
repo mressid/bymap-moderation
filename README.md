@@ -124,6 +124,12 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
   language switches instantly without a reload. The language is a signal, texts use a `t` pipe, and dates and durations
   follow the language. The French dictionary is typed against the English one: a missing key does not compile.
   The choice is saved in `localStorage` (default: browser language).
+- **Loading feedback and motion:** one HTTP interceptor drives a thin progress bar at the top of the page (shown only
+  if a request lasts more than 120 ms, kept at least 400 ms, so it never flickers). Tables, KPI cards and the detail
+  page show shimmering skeletons while loading, buttons show a spinner, pages fade in on navigation and table rows
+  appear in a short stagger. Everything is plain CSS and is disabled when the OS asks for reduced motion.
+  **Deliberate delay:** the interceptor makes every API answer arrive after at least 250 ms (`MIN_LOADING_MS` in
+  `core/min-duration.ts`, set it to 0 to remove it), so that fast answers do not flash the loading state.
 - **Light / dark theme:** every colour is a CSS variable (`src/styles/_tokens.scss`); the dark theme only redefines the
   variables. The choice is saved, default is the OS preference, and a small script in `index.html` applies it before the
   first paint (no flash).
@@ -163,6 +169,8 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
   configuration (the dev proxy makes it unnecessary; a deployment would serve UI and API from one origin).
 - **Search matches whole words** (MongoDB text index, with stemming): "lotter" will not find "lottery". Partial-word
   search would need a different index (for example n-grams or Atlas Search). It looks at the first 1000 matching posts.
+- **Every request is slowed to at least 250 ms on purpose** (smoother loading animations). That is a UX choice, not a
+  performance feature: on a real deployment it should be tuned or removed.
 - **Server error messages are in English**: the UI maps HTTP status codes to translated messages instead of showing them.
 - **Frontend has no automated tests**; I checked the main flow by hand in a browser (login, queue, search, pagination,
   decision, audit, stats, French and English, light and dark). The reason / city filters and the moderator view were
