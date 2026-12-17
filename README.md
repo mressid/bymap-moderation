@@ -124,6 +124,12 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
   token. `provideCache()` in `app.config.ts` picks the solution (`memory`, built on the `lru-cache` library, with a
   per-entry time to live and least-recently-used eviction, or `none` to switch caching off). To use another solution
   (for example `sessionStorage`), write a class that implements `CacheStore` and provide it for the token.
+- **Right panel and "coming soon" entries:** the dashboard has a right-hand panel (hidden below 1280 px) with widgets that
+  use existing data and features: Tunis clock, today's figures and open backlog, workload by city (the statistics call,
+  shared with the queue through the cache), quick filters that jump to the queue by reason, and a decision guide. Two
+  dashed cards (notification campaigns, team activity) and the greyed-out sidebar entries with a "Soon" badge (campaigns,
+  zones, rules, team, users, settings, help, feedback) are placeholders for features that do not exist yet: they are
+  disabled and labelled as such. The sidebar is built from one list (`NAV_SECTIONS` in `core/constants.ts`).
 - **Cards or table:** the queue can be shown as a table or as cards (switch at the top right of the list); the choice is
   remembered in `localStorage`.
 - **Decision without transaction:** the docker MongoDB is a standalone node, which has no multi-document transactions.

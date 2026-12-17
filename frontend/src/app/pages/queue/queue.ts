@@ -83,6 +83,9 @@ export class Queue implements OnInit {
         this.loading.set(false);
       });
 
+    // filters changed from outside (right panel quick filters)
+    this.state.changed$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(() => this.reload$.next());
+
     // typing in the search box: wait for a short silence before asking the server
     this.search$
       .pipe(debounceTime(SEARCH_DEBOUNCE_MS), distinctUntilChanged(), takeUntilDestroyed(inject(DestroyRef)))

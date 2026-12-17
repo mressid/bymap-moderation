@@ -1,0 +1,77 @@
+<!-- Clock -->
+<section class="widget clock">
+  <h3><app-icon name="clock" /> {{ 'rail.clock' | t }}</h3>
+  <div class="clock-time">{{ time() }}<small>:{{ seconds() }}</small></div>
+  <div class="muted clock-date">{{ date() }}</div>
+</section>
+
+<!-- Today -->
+<section class="widget">
+  <h3>{{ 'rail.today' | t }}</h3>
+  @if (stats(); as s) {
+    <div class="mini-stats">
+      <div><strong>{{ today()?.received ?? 0 }}</strong><span>{{ 'rail.received' | t }}</span></div>
+      <div><strong>{{ today()?.processed ?? 0 }}</strong><span>{{ 'rail.processed' | t }}</span></div>
+      <div><strong>{{ s.open.count }}</strong><span>{{ 'rail.open' | t }}</span></div>
+    </div>
+  } @else {
+    <div class="mini-stats" aria-busy="true">
+      @for (n of [1, 2, 3]; track n) {
+        <div><span class="skeleton" style="width: 60%; height: 1.4rem"></span><span class="skeleton" style="width: 80%"></span></div>
+      }
+    </div>
+  }
+</section>
+
+<!-- Quick filters -->
+<section class="widget">
+  <h3><app-icon name="zap" /> {{ 'rail.quick' | t }}</h3>
+  <div class="quick">
+    <button type="button" class="chip-btn" (click)="quick('')">{{ 'rail.quickAll' | t }}</button>
+    @for (r of quickReasons; track r) {
+      <button type="button" class="chip-btn {{ r }}" (click)="quick(r)">{{ 'reason.' + r | t }}</button>
+    }
+  </div>
+</section>
+
+<!-- Workload by city -->
+<section class="widget">
+  <h3>{{ 'rail.city' | t }} <small>{{ 'rail.cityHint' | t: { n: days } }}</small></h3>
+  @if (stats()) {
+    @for (c of cities(); track c.cityId) {
+      <div class="city-row">
+        <div class="city-name"><span>{{ c.city }}</span><span class="muted">{{ c.processed }}/{{ c.received }}</span></div>
+        <div class="meter-bar"><span [style.width]="pct(c.received)" class="received"></span></div>
+        <div class="meter-bar thin"><span [style.width]="pct(c.processed)"></span></div>
+      </div>
+    }
+  } @else {
+    @for (n of [1, 2, 3]; track n) {
+      <span class="skeleton" style="width: 100%; margin: 0.7rem 0"></span>
+    }
+  }
+</section>
+
+<!-- Decision guide -->
+<section class="widget">
+  <h3><app-icon name="book" /> {{ 'rail.guide' | t }}</h3>
+  <dl class="guide">
+    @for (a of guideActions; track a) {
+      <dt>{{ 'action.' + a | t }}</dt>
+      <dd>{{ 'action.' + a + '.desc' | t }}</dd>
+    }
+  </dl>
+</section>
+
+<!-- Not built yet -->
+<section class="widget soon" aria-disabled="true">
+  <h3><app-icon name="bell" /> {{ 'rail.campaign.title' | t }} <em class="soon-badge">{{ 'common.soon' | t }}</em></h3>
+  <p>{{ 'rail.campaign.text' | t }}</p>
+  <button type="button" class="btn" disabled>{{ 'rail.campaign.button' | t }}</button>
+</section>
+
+<section class="widget soon" aria-disabled="true">
+  <h3><app-icon name="users" /> {{ 'rail.team.title' | t }} <em class="soon-badge">{{ 'common.soon' | t }}</em></h3>
+  <p>{{ 'rail.team.text' | t }}</p>
+  <button type="button" class="btn" disabled>{{ 'rail.team.button' | t }}</button>
+</section>

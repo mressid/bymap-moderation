@@ -115,6 +115,20 @@ export interface DecisionActionOption {
   adminOnly?: boolean;
 }
 
+// ---- Sidebar navigation ----------------------------------------------------------------------
+
+export interface NavItem {
+  labelKey: string; // translation key
+  icon: string;
+  route?: string; // no route = "coming soon" entry (shown disabled)
+}
+
+export interface NavSection {
+  titleKey: string;
+  adminOnly?: boolean;
+  items: NavItem[];
+}
+
 // ---- Cache ---------------------------------------------------------------------------------
 
 // A cache "solution". The app only talks to this interface, so the storage behind it

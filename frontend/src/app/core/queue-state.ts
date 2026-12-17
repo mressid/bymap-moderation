@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { Subject } from 'rxjs';
 import { DEFAULT_PAGE_SIZE, DEFAULT_VIEW_MODE, STORAGE_KEYS } from './constants';
 import { isViewMode } from './predicates';
 import { ViewMode } from './types';
@@ -23,6 +24,20 @@ export class QueueState {
   private savedView(): ViewMode {
     const saved = localStorage.getItem(STORAGE_KEYS.queueView);
     return isViewMode(saved) ? saved : DEFAULT_VIEW_MODE;
+  }
+
+  // Emits when something outside the queue page changed the filters (the quick filters of the right panel),
+  // so that a queue that is already on screen reloads. If it is not on screen, it loads them when it opens.
+  readonly changed$ = new Subject<void>();
+
+  /** Show the open reports of one reason ('' = all open ones). */
+  applyQuickFilter(reason: string) {
+    this.status.set('open');
+    this.reason.set(reason);
+    this.city.set('');
+    this.search.set('');
+    this.page.set(1);
+    this.changed$.next();
   }
 
   hasFilters = () => !!(this.reason() || this.city() || this.search());

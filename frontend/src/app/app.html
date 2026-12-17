@@ -11,18 +11,23 @@
       </div>
 
       <nav class="nav">
-        <div class="nav-section">{{ 'nav.section.moderation' | t }}</div>
-        <a class="nav-link" routerLink="/queue" routerLinkActive="active" [attr.title]="'nav.queue' | t">
-          <app-icon name="queue" /><span>{{ 'nav.queue' | t }}</span>
-        </a>
-        <a class="nav-link" routerLink="/stats" routerLinkActive="active" [attr.title]="'nav.stats' | t">
-          <app-icon name="chart" /><span>{{ 'nav.stats' | t }}</span>
-        </a>
-        @if (auth.isAdmin()) {
-          <div class="nav-section">{{ 'nav.section.admin' | t }}</div>
-          <a class="nav-link" routerLink="/audit" routerLinkActive="active" [attr.title]="'nav.audit' | t">
-            <app-icon name="shield" /><span>{{ 'nav.audit' | t }}</span>
-          </a>
+        @for (section of sections; track section.titleKey) {
+          @if (!section.adminOnly || auth.isAdmin()) {
+            <div class="nav-section">{{ section.titleKey | t }}</div>
+            @for (item of section.items; track item.labelKey) {
+              @if (item.route) {
+                <a class="nav-link" [routerLink]="item.route" routerLinkActive="active" [attr.title]="item.labelKey | t">
+                  <app-icon [name]="item.icon" /><span>{{ item.labelKey | t }}</span>
+                </a>
+              } @else {
+                <!-- not built yet: visible but disabled -->
+                <span class="nav-link disabled" aria-disabled="true" [attr.title]="'common.soonTitle' | t">
+                  <app-icon [name]="item.icon" /><span>{{ item.labelKey | t }}</span>
+                  <em class="soon-badge">{{ 'common.soon' | t }}</em>
+                </span>
+              }
+            }
+          }
         }
       </nav>
 
@@ -46,6 +51,8 @@
     <main class="content">
       <router-outlet />
     </main>
+
+    <app-right-rail />
   </div>
 } @else {
   <router-outlet />

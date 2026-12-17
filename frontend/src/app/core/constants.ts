@@ -1,5 +1,5 @@
 // Every fixed value of the frontend lives here (types are in types.ts).
-import { CacheDriver, CacheRule, DecisionActionOption, Lang, Reason, Theme, ViewMode } from './types';
+import { CacheDriver, CacheRule, DecisionActionOption, Lang, NavSection, Reason, Theme, ViewMode } from './types';
 
 // ---- Time units ----------------------------------------------------------------------------
 export const SECOND_MS = 1000;
@@ -22,6 +22,47 @@ export const DECISION_ACTIONS: DecisionActionOption[] = [
   { action: 'warn_author' },
   { action: 'suspend_author', adminOnly: true },
 ];
+
+// ---- Sidebar -------------------------------------------------------------------------------
+// An item without a route is shown disabled with a "Soon" badge (features that do not exist yet).
+export const NAV_SECTIONS: NavSection[] = [
+  {
+    titleKey: 'nav.section.moderation',
+    items: [
+      { labelKey: 'nav.queue', icon: 'queue', route: '/queue' },
+      { labelKey: 'nav.stats', icon: 'chart', route: '/stats' },
+      { labelKey: 'nav.campaigns', icon: 'megaphone' },
+    ],
+  },
+  {
+    titleKey: 'nav.section.workspace',
+    items: [
+      { labelKey: 'nav.zones', icon: 'pin' },
+      { labelKey: 'nav.rules', icon: 'book' },
+      { labelKey: 'nav.team', icon: 'users' },
+    ],
+  },
+  {
+    titleKey: 'nav.section.admin',
+    adminOnly: true,
+    items: [
+      { labelKey: 'nav.audit', icon: 'shield', route: '/audit' },
+      { labelKey: 'nav.users', icon: 'users' },
+      { labelKey: 'nav.settings', icon: 'settings' },
+    ],
+  },
+  {
+    titleKey: 'nav.section.support',
+    items: [
+      { labelKey: 'nav.help', icon: 'help' },
+      { labelKey: 'nav.feedback', icon: 'message' },
+    ],
+  },
+];
+
+// ---- Right panel ---------------------------------------------------------------------------
+export const CLOCK_TIMEZONE = 'Africa/Tunis';
+export const RAIL_QUICK_REASONS: Reason[] = ['spam', 'scam', 'hateful']; // shortcuts to the queue
 
 // ---- Business rules ------------------------------------------------------------------------
 export const DECISION_REASON_MIN = 5; // same limits as the API
