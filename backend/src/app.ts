@@ -5,10 +5,13 @@ import { auditLogsRouter } from './routes/auditLogs';
 import { reportsRouter } from './routes/reports';
 import { citiesRouter } from './routes/cities';
 import { statsRouter } from './routes/stats';
+import { REQUEST_TIMEOUT_MS } from './constants';
 import { errorHandler } from './middleware/errors';
+import { requestTimeout } from './middleware/timeout';
 
 export function createApp() {
   const app = express();
+  app.use(requestTimeout(REQUEST_TIMEOUT_MS));
   app.use(express.json());
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter);

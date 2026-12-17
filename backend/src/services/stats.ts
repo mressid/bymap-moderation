@@ -1,9 +1,10 @@
+import { PipelineStage } from 'mongoose';
 import { Report } from '../models/Report';
 import { City } from '../models/City';
+import { DAY_MS as DAY, HOUR_MS as HOUR, QUERY_MAX_TIME_MS, STATS_TIMEZONE as TZ } from '../constants';
 
-const TZ = 'Africa/Tunis';
-const DAY = 24 * 3600 * 1000;
-const HOUR = 3600 * 1000;
+// MongoDB aborts any aggregation that runs longer than QUERY_MAX_TIME_MS.
+const aggregate = (pipeline: PipelineStage[]) => Report.aggregate(pipeline).option({ maxTimeMS: QUERY_MAX_TIME_MS });
 
 // "YYYY-MM-DD" of a date, as seen in Tunis.
 const dayKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
@@ -20,8 +21,8 @@ export async function getStats(days: number) {
 
   const [receivedByDay, processedByDay, receivedByCity, processedByCity, overall, cities, openCount, oldestOpen] =
     await Promise.all([
-    Report.aggregate([{ $match: { createdAt: { $gte: since } } }, perDayStage('createdAt')]),
-    Report.aggregate([
+    aggregate([{ $match: { createdAt: { $gte: since } } }, perDayStage('createdAt')]),
+    aggregate([
       { $match: closedInWindow },
       {
         $group: {
@@ -31,20 +32,20 @@ export async function getStats(days: number) {
         },
       },
     ]),
-    Report.aggregate([{ $match: { createdAt: { $gte: since } } }, { $group: { _id: '$city', n: { $sum: 1 } } }]),
-    Report.aggregate([
+    aggregate([{ $match: { createdAt: { $gte: since } } }, { $group: { _id: '$city', n: { $sum: 1 } } }]),
+    aggregate([
       { $match: closedInWindow },
       // handling time = closedAt - createdAt (milliseconds)
       { $group: { _id: '$city', n: { $sum: 1 }, avgMs: { $avg: { $subtract: ['$closedAt', '$createdAt'] } } } },
     ]),
-    Report.aggregate([
+    aggregate([
       { $match: closedInWindow },
       { $group: { _id: null, avgMs: { $avg: { $subtract: ['$closedAt', '$createdAt'] } } } },
     ]),
     City.find().sort({ name: 1 }).lean(),
     // open backlog right now (not limited to the window), for the dashboard cards
-    Report.countDocuments({ status: 'open' }),
-    Report.findOne({ status: 'open' }).sort({ createdAt: 1 }).select('createdAt').lean(),
+    Report.countDocuments({ status: 'open' }).maxTimeMS(QUERY_MAX_TIME_MS),
+    Report.findOne({ status: 'open' }).sort({ createdAt: 1 }).select('createdAt').maxTimeMS(QUERY_MAX_TIME_MS).lean(),
   ]);
 
   const toMap = (rows: { _id: unknown; n: number }[]) => new Map(rows.map((r) => [String(r._id), r.n]));

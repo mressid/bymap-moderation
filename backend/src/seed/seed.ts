@@ -6,15 +6,13 @@ import { City } from '../models/City';
 import { Zone } from '../models/Zone';
 import { User } from '../models/User';
 import { Post } from '../models/Post';
-import { Report, REASONS } from '../models/Report';
+import { Report } from '../models/Report';
+import { DAY_MS as DAY, HOUR_MS as HOUR, MONGO_SERVER_SELECTION_TIMEOUT_MS, REASONS, SEED_BCRYPT_ROUNDS } from '../constants';
 import { AuditLog } from '../models/AuditLog';
 
 // Synthetic data only. Same seed => same dataset on every machine.
 faker.seed(42);
 
-export const DEMO_PASSWORD = 'Demo1234!';
-const DAY = 24 * 3600 * 1000;
-const HOUR = 3600 * 1000;
 
 const CITIES: Record<string, string[]> = {
   Tunis: ['Lac 1', 'La Marsa', 'Bardo', 'El Menzah'],
@@ -25,7 +23,7 @@ const CITIES: Record<string, string[]> = {
 const pick = <T>(items: readonly T[]): T => faker.helpers.arrayElement(items);
 
 async function createUsers() {
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  const passwordHash = await bcrypt.hash(config.seedDemoPassword, SEED_BCRYPT_ROUNDS);
   // 1 admin + 2 moderators + 47 regular users = 50 users
   const accounts = [
     { email: 'admin@demo.test', role: 'admin' },
@@ -55,6 +53,7 @@ function buildPosts(authors: { _id: Types.ObjectId }[], zones: { _id: Types.Obje
 }
 
 export async function runSeed() {
+  if (!config.seedDemoPassword) throw new Error('SEED_DEMO_PASSWORD is required in .env (see .env.example)');
   const now = Date.now();
   // Start from a clean database (dev only: this wipes every collection).
   await Promise.all([
@@ -133,13 +132,13 @@ export async function runSeed() {
     `Seeded: ${Object.keys(CITIES).length} cities, ${zones.length} zones, ${users.length} users, ` +
       `${posts.length} posts, ${reports.length} reports (${closed} closed), ${auditEntries.length} audit entries`,
   );
-  console.log(`Demo password for every account: ${DEMO_PASSWORD}`);
+  console.log('Demo accounts use the password set in SEED_DEMO_PASSWORD (.env).');
 }
 
 // Run only when called as a script (npm run seed), not when imported by tests.
 if (require.main === module) {
   mongoose
-    .connect(config.mongoUri)
+    .connect(config.mongoUri, { serverSelectionTimeoutMS: MONGO_SERVER_SELECTION_TIMEOUT_MS })
     .then(runSeed)
     .then(() => mongoose.disconnect())
     .catch((e) => {

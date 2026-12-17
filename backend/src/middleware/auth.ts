@@ -1,12 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { config } from '../config';
-import { Role } from '../models/User';
-
-export interface AuthUser {
-  id: string;
-  role: Role;
-}
+import { AuthUser } from '../types';
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace

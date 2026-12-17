@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { Post } from '../models/Post';
-import { Report, ACTIONS, REASONS, REPORT_STATUSES } from '../models/Report';
+import { Report } from '../models/Report';
+import { ACTIONS, DECISION_REASON_MAX, DECISION_REASON_MIN, QUERY_MAX_TIME_MS, REASONS, REPORT_STATUSES, SEARCH_MAX_LENGTH, SEARCH_MAX_MATCHES } from '../constants';
 import { asyncHandler, HttpError } from '../middleware/errors';
 import { requireAuth } from '../middleware/auth';
 import { requireRole } from '../middleware/roles';
@@ -16,13 +17,13 @@ const listSchema = paginationSchema.extend({
   status: z.enum(REPORT_STATUSES).optional(),
   reason: z.enum(REASONS).optional(),
   city: objectIdSchema.optional(),
-  q: z.string().trim().min(1).max(100).optional(), // search words in the post text
+  q: z.string().trim().min(1).max(SEARCH_MAX_LENGTH).optional(), // search words in the post text
 });
 
 const decisionSchema = z.object({
   action: z.enum(ACTIONS),
   // A written justification is mandatory. trim() so "   " does not count.
-  reason: z.string().trim().min(5, 'A written reason (min 5 characters) is required').max(500),
+  reason: z.string().trim().min(DECISION_REASON_MIN, `A written reason (min ${DECISION_REASON_MIN} characters) is required`).max(DECISION_REASON_MAX),
 });
 
 // GET /api/reports?status=open&reason=spam&city=<id>&page=1&limit=20  -> oldest first
@@ -36,7 +37,7 @@ reportsRouter.get(
 
     // Search: find the posts matching the words (text index), then keep the reports on those posts.
     if (q) {
-      const posts = await Post.find({ $text: { $search: q } }).select('_id').limit(1000).lean();
+      const posts = await Post.find({ $text: { $search: q } }).select('_id').limit(SEARCH_MAX_MATCHES).maxTimeMS(QUERY_MAX_TIME_MS).lean();
       query.post = { $in: posts.map((x) => x._id) };
     }
 
@@ -45,6 +46,7 @@ reportsRouter.get(
         .sort({ createdAt: 1, _id: 1 }) // oldest -> newest ( _id keeps the order stable between pages)
         .skip(toSkip(p))
         .limit(limit)
+        .maxTimeMS(QUERY_MAX_TIME_MS)
         .populate('post', 'text status')
         .populate('city', 'name')
         .lean(),

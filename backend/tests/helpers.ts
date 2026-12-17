@@ -3,9 +3,10 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Express } from 'express';
-import { Role, User } from '../src/models/User';
+import { User } from '../src/models/User';
+import { Role } from '../src/types';
 
-export const PASSWORD = 'Passw0rd!';
+export const PASSWORD = process.env.TEST_PASSWORD as string; // set by tests/setupEnv.ts
 let mongod: MongoMemoryServer;
 
 // Each test file gets its own throw-away in-memory MongoDB.

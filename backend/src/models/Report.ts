@@ -1,8 +1,6 @@
 import { Schema, model, InferSchemaType } from 'mongoose';
 
-export const REASONS = ['spam', 'scam', 'hateful', 'other'] as const;
-export const REPORT_STATUSES = ['open', 'closed'] as const;
-export const ACTIONS = ['dismiss', 'remove_post', 'warn_author', 'suspend_author'] as const;
+import { ACTIONS, REASONS, REPORT_STATUSES } from '../constants';
 
 // Filled in when a moderator decides on the report.
 const decisionSchema = new Schema(

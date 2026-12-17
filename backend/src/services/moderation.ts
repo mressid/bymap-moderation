@@ -1,18 +1,9 @@
-import { Report, ACTIONS } from '../models/Report';
+import { Report } from '../models/Report';
 import { Post } from '../models/Post';
 import { User } from '../models/User';
 import { HttpError } from '../middleware/errors';
-import { AuthUser } from '../middleware/auth';
+import { DecideInput } from '../types';
 import { logAction } from './audit';
-
-export type Action = (typeof ACTIONS)[number];
-
-interface DecideInput {
-  reportId: string;
-  actor: AuthUser;
-  action: Action;
-  reason: string;
-}
 
 /**
  * Apply a moderator's decision on a report.

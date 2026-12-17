@@ -1,6 +1,6 @@
 import { Schema, model, InferSchemaType } from 'mongoose';
 
-export const POST_STATUSES = ['visible', 'removed'] as const;
+import { POST_STATUSES } from '../constants';
 
 const postSchema = new Schema(
   {

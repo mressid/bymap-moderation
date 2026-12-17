@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
-import { Role } from '../models/User';
+import { Role } from '../types';
 
 // Use after requireAuth. Authenticated but wrong role => 403.
 export const requireRole =
