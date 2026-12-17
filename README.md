@@ -36,6 +36,9 @@ docker compose exec api npx ts-node src/seed/seed.ts
 cd frontend && npm install && npm start
 ```
 
+The API runs from a built image: after changing backend code, run `docker compose up -d --build api` again,
+otherwise the container keeps serving the old code (the UI then fails on fields the old API does not return).
+
 **Tests:** `cd backend && npm test` (needs no database: tests start an in-memory MongoDB; the first run downloads
 the MongoDB binary once, about 140 MB).
 
