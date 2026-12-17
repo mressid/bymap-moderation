@@ -1,29 +1,183 @@
 # ByMap Moderation Console (PRD-01)
 
-Mini web console to process reports on posts. Node.js/Express + MongoDB + Angular.
+Mini web console to process user reports on posts: a moderation queue, decisions with a written reason,
+an append-only audit log and statistics.
+Node.js / Express + MongoDB (Mongoose) + Angular. All data is synthetic.
 
-## Install (TODO)
-1. Prerequisites: Node 20, Docker (or local MongoDB).
-2. `cp .env.example .env` and set `JWT_SECRET`.
-3. `docker compose up -d mongo`
-4. Backend: `cd backend && npm install && npm run seed && npm run dev`
-5. Frontend: `cd frontend && npm install && npm start`
-6. Tests: `cd backend && npm test`
+## Install
 
-## Demo accounts (TODO)
-| Role | Email | Password |
+**Prerequisites:** Node.js **22.22+** (Angular 22 requirement; the API alone runs on Node 20), npm, Docker (or a local MongoDB 6+).
+
+```bash
+# 1. configuration (the .env file is git-ignored)
+cp .env.example .env            # then replace JWT_SECRET with a long random string
+
+# 2. database
+docker compose up -d mongo
+
+# 3. API (http://localhost:3000)
+cd backend
+npm install
+npm run seed                    # wipes the database and loads the demo data
+npm run dev
+
+# 4. UI (http://localhost:4200) — in another terminal
+cd frontend
+npm install
+npm start                       # /api is proxied to localhost:3000
+```
+
+**Everything in Docker for the API** (MongoDB + API, then seed inside the container):
+
+```bash
+cp .env.example .env            # set JWT_SECRET
+docker compose up -d --build
+docker compose exec api npx ts-node src/seed/seed.ts
+cd frontend && npm install && npm start
+```
+
+**Tests:** `cd backend && npm test` (needs no database: tests start an in-memory MongoDB; the first run downloads
+the MongoDB binary once, about 140 MB).
+
+## Demo accounts
+
+Created by `npm run seed`. All accounts share the same demo password.
+
+| Role | Email | Password | Can do |
+|---|---|---|---|
+| admin | `admin@demo.test` | `Demo1234!` | everything, including suspending accounts and reading the audit log |
+| moderator | `moderator1@demo.test`, `moderator2@demo.test` | `Demo1234!` | queue, decisions (except suspend), statistics |
+| user | `user1@demo.test` … `user47@demo.test` | `Demo1234!` | authors and reporters in the data; **cannot log in** to the console |
+
+## Seed data
+
+3 cities (Tunis, Sfax, Sousse), 10 zones, 50 users (1 admin, 2 moderators, 47 users), 200 posts, 60 reports on 45 posts
+spread over the last 30 days (15 per reason: spam, scam, hateful, other). About 55% of reported posts are already decided
+(34 closed reports) so that statistics and the audit log are not empty. The seed uses a fixed random seed:
+the same data is generated every time.
+
+## Data schema
+
+City 1..n Zone 1..n Post; a Post has one author (User); a Report points to one Post and one reporter (User).
+
+| Collection | Fields |
+|---|---|
+| **City** | `name` (unique) |
+| **Zone** | `name`, `city` → City |
+| **User** | `email` (unique), `passwordHash` (bcrypt), `role` admin / moderator / user, `status` active / warned / suspended, `warnings` (count), `createdAt`, `updatedAt` |
+| **Post** | `author` → User, `zone` → Zone, `text`, `status` visible / removed, `createdAt`, `updatedAt` |
+| **Report** | `post` → Post, `reporter` → User, `city` → City *(denormalized, see below)*, `reason` spam / scam / hateful / other, `status` open / closed, `decision` `{action, reason, by, at}`, `createdAt`, `closedAt` |
+| **AuditLog** | `actor` → User, `action`, `targetType`, `targetId`, `reason`, `before`, `after`, `at` |
+
+Handling time of a report = `closedAt − createdAt`.
+
+## API
+
+All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid input, 401 not authenticated,
+403 forbidden, 404 not found, 405 method not allowed, 409 conflict).
+
+| Method and route | Who | Description |
 |---|---|---|
+| `GET /health` | public | liveness check |
+| `POST /auth/login` | public | `{email, password}` → `{token, user}`; staff only |
+| `GET /reports` | admin, moderator | filters `status`, `reason`, `city` (id), `page`, `limit` (max 100); **oldest → newest** |
+| `GET /reports/:id` | admin, moderator | the report with its post, author, zone, city and the number of open reports on that post |
+| `POST /reports/:id/decision` | admin, moderator | `{action, reason}`; action = `dismiss`, `remove_post`, `warn_author`, `suspend_author` (**admin only**) |
+| `GET /cities` | admin, moderator | cities for the UI filter |
+| `GET /stats?days=30` | admin, moderator | received / processed per day and per city, mean handling time |
+| `GET /audit-logs` | **admin** | paginated, newest first. Any other method answers 405: the log is append-only |
 
-## Data schema (TODO)
+**Decision rules**
+- `reason` is mandatory: trimmed, 5 to 500 characters.
+- `remove_post`, `warn_author` and `suspend_author` close **all open reports of the post**.
+- `dismiss` closes **only the report being decided**: saying "this report is unfounded" should not silently dismiss a
+  different report on the same post (see Technical choices).
+- A closed report cannot be decided again (409). Staff accounts cannot be warned or suspended through a report.
+- Each decision writes one audit entry with who, what, when, the reason and the state before / after.
 
-## Technical choices (TODO)
+## Technical choices
 
-## Security notes (TODO)
+- **Layers:** `routes/` (HTTP + zod validation) → `services/` (business rules: `moderation.ts`, `stats.ts`, `audit.ts`)
+  → `models/` (Mongoose). Middleware handle auth, roles and errors. Small files, one job each.
+- **Decision without transaction:** the docker MongoDB is a standalone node, which has no multi-document transactions.
+  The decision first closes the target report with one atomic `findOneAndUpdate({status: 'open'})`. Two moderators
+  deciding at the same time: one wins, the other gets 409, and the effect (a warning, for example) is applied only once
+  (covered by a test). The remaining steps are simple idempotent updates.
+- **`dismiss` closes one report, not all:** my reading of "a decision on a post closes all open reports". A dismissal is a
+  decision on a *report*, the other three are decisions on the *post or its author*. Switching to "close all" is one
+  line in `services/moderation.ts`.
+- **`city` copied onto Report:** it is derivable from Post → Zone → City but the city filter and per-city statistics
+  then become a simple field match instead of a 3-level join. The price: one extra field to keep in sync (it never
+  changes after creation).
+- **Statistics in MongoDB:** the aggregation pipeline does the grouping and averaging. Days are bucketed in the
+  `Africa/Tunis` time zone and missing days are filled with zeros so the table has no gaps.
+- **Sort for pagination:** `createdAt` then `_id`, so pages stay stable when several reports share a timestamp.
+- **Angular:** standalone components, signals (the app is zoneless, so state is held in signals), lazy-loaded pages,
+  functional interceptor and guards. No UI or chart library: bars on the statistics page are plain CSS.
+- **Decision in 3 clicks:** Review (queue) → action button → Confirm. The written reason is typed in between and
+  Confirm stays disabled until it has 5 characters.
+- **bcryptjs** (pure JavaScript) instead of `bcrypt`: no native compilation, same algorithm and hash format.
 
-## Known limits (TODO)
+## Security notes
+
+- **Passwords:** bcrypt hashes only; the hash is never returned by the API.
+- **Auth:** JWT signed with `JWT_SECRET` (the server refuses to start without it), 2 h lifetime, subject = user id,
+  role in the payload. Missing or invalid token → 401; wrong role → 403.
+- **Roles:** enforced on the server by middleware (`requireAuth`, `requireRole`). "Only an admin can suspend" is checked
+  in the decision service because it depends on the request body. The Angular guards and hidden buttons are only UX.
+- **Login errors:** wrong email and wrong password give the same 401, so accounts cannot be enumerated.
+  Plain users (role `user`) cannot log in.
+- **Input validation:** every body, query and id is validated with zod; a malformed id answers 400, not 500.
+- **Audit log:** the code only ever calls `create()` on it; the route exposes `GET` only and answers 405 to
+  `POST`/`PUT`/`PATCH`/`DELETE` (tested). Every decision and every login is logged.
+- **Secrets:** none in the repo. `.env` is git-ignored, `.env.example` is committed. The demo password above is for
+  synthetic data only.
+
+## Known limits
+
+- **No transaction** (standalone MongoDB): if the server crashes between closing the report and applying the effect, the
+  report is closed without its effect. A replica set with a real transaction would remove this.
+- **Audit log is append-only at API level only.** Someone with direct database access can still change it. Hash
+  chaining or a database role without update/delete rights would harden it.
+- **JWT in `sessionStorage`:** simple, but readable by any script running in the page (XSS). No refresh token, no
+  revocation: a token stays valid until it expires, even if the account is changed afterwards.
+- **No rate limiting** on `/auth/login` (would be `express-rate-limit` or a gateway), no `helmet` headers, no CORS
+  configuration (the dev proxy makes it unnecessary; a deployment would serve UI and API from one origin).
+- **Frontend has no automated tests**; I checked the main flow by hand in a browser (login, queue, decision, audit, stats).
+  The UI filters and the moderator view were not exercised in the browser; the permissions are covered by API tests.
+- `npm run seed` **wipes the database**: development only.
+- Docker Compose runs MongoDB and the API; the Angular app is started with `npm start`.
+- Statistics are computed on the fly (no cache): fine for this data size, not for millions of reports.
+
+## Tests
+
+`cd backend && npm test`: 32 tests, Jest + Supertest on the real Express app, with `mongodb-memory-server`.
+
+| File | Covers |
+|---|---|
+| `auth.test.ts` | login (valid, wrong password / unknown email give the same 401, invalid input, plain user refused); **permissions**: no token 401, bad token 401, moderator 403 / admin 200 on the audit log; audit log answers 405 to `POST`/`PUT`/`PATCH`/`DELETE` |
+| `reports.test.ts` | oldest-first ordering and pagination, filters, detail view, mandatory reason (missing and blank), decision closes **all** open reports of a post, `dismiss` closes one, warn increments warnings, **moderator cannot suspend (403, nothing changed)** / admin can, decided twice → 409, two simultaneous decisions → one wins, audit entry with before / after |
+| `stats.test.ts` | totals, per city, mean handling time, zero-filled days, window, validation |
+| `health.test.ts` | health check; every model is registered at startup (regression: a missing import made the detail endpoint crash) |
 
 ## Usage de l'IA
-I used Claude Code as a coding assistant (scaffolding, boilerplate, tests suggestions). I reviewed the code, made
-the architecture choices listed above, and can explain each of them. (TODO: complete with specifics.)
 
-## Sources (TODO)
+I used **Claude Code** (Anthropic's CLI assistant) as a pair-programming tool, working step by step in the order of the
+brief: models and seed → auth → reports and decisions → statistics → Angular UI → README.
+
+**What Claude Code did**
+- Wrote the first version of the models, the seed script, the routes, services, middleware and tests, and the Angular
+  pages, and explained each step as it went.
+- Ran the test suite, the seed and the app, and tested the UI in a browser. That run found a real bug (the report detail
+  page crashed because the `Zone` model was never registered at startup; the tests had missed it because the test
+  fixtures imported the model). It was fixed and a regression test was added.
+- Found a configuration mistake in the starter: `.env` was documented at the repo root but loaded from `backend/`.
+- Added a `.dockerignore` after noticing the image would otherwise copy the host's `node_modules`.
+
+**What I verified and changed** *(to be completed by Amine before submission — only he can state this)*
+- TODO: which parts I read and can explain, which choices I made or changed (for example the `dismiss` rule and the
+  denormalized `city`), what I ran and checked myself, what I would still change.
+
+## Sources
+
+- Express, Mongoose, zod, Jest, Supertest, mongodb-memory-server, Angular: official documentation.
