@@ -69,6 +69,8 @@ export const RAIL_QUICK_REASONS: Reason[] = ['spam', 'scam', 'hateful']; // shor
 export const CAMPAIGN_QUIET_FROM = 22;
 export const CAMPAIGN_QUIET_TO = 8;
 export const CAMPAIGN_MAX_PER_DAY = 2;
+export const CAMPAIGN_CONTROL_PERCENT = 10; // share of the audience kept as a control group
+export const CAMPAIGN_SEED_MAX = 64;
 export const CAMPAIGN_NAME_MAX = 80;
 export const CAMPAIGN_MESSAGE_MAX = 280;
 

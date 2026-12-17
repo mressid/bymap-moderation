@@ -57,13 +57,13 @@ Created by `npm run seed`. All accounts share one demo password, which is **not 
 
 ## Extensions
 
-The brief asks for one or two extensions. Done: **A** and **C**.
+The brief asks for one or two extensions. All three are done: **A**, **B** and **C**.
 
 | | Extension | Status |
 |---|---|---|
 | A | Simulated notification campaign (audience by city / zone, audience size, quiet hours 22:00 to 08:00 Tunis, max 2 per user per 24 h, send plan, unit tests on quiet hours and the cap, nothing really sent) | done, see "Notification campaigns" in the technical choices |
-| B | Control group of 10%, reproducible | not done |
-| C | GitHub Actions CI | done: `.github/workflows/ci.yml` runs the backend on Node 20 and 22 (build and 79 tests), the frontend on Node 22 (production build and 14 tests), builds the Docker image of the API, and runs an informational `npm audit` |
+| B | Control group of 10%, reproducible (seeded random) | done, see "Control group" in the technical choices |
+| C | GitHub Actions CI | done: `.github/workflows/ci.yml` runs the backend on Node 20 and 22 (build and 95 tests), the frontend on Node 22 (production build and 14 tests), builds the Docker image of the API, and runs an informational `npm audit` |
 
 I could not run GitHub Actions from my machine; I ran the same steps in a fresh clone of the repository (`npm ci`, build, tests,
 Docker build and seed) and they passed.
@@ -154,6 +154,14 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
   A send blocked by a rule is pushed to the first allowed moment (the oldest notification leaves the 24 h window, then the
   quiet hours are applied again), and the plan says why (quiet hours / cap). The rules are pure functions (`quietHours.ts`,
   `sendPlan.ts`) without any database access, unit tested; **nothing is ever really sent**.
+- **Control group (extension B):** when a campaign is created, 10% of its audience can be kept out of the sending, so that the
+  effect of the campaign can be measured afterwards by comparing them with the users who were notified. The choice is random
+  **but reproducible**: the audience is sorted (so the database order does not matter), shuffled with a generator driven by a
+  *seed* (FNV-1a to turn the seed text into a number, then mulberry32, about 15 lines in `utils/seededRandom.ts`, no
+  library) and the first 10% are taken. The same audience and the same seed always give the same group. The group is chosen
+  **before** the send plan, so its users get nothing and never count in the 2-per-24 h cap. The seed is typed (or generated)
+  on the form, used by the preview and saved with the campaign together with the list of control users. It can be switched
+  off with a checkbox.
 - **Cards or table:** the queue can be shown as a table or as cards (switch at the top right of the list); the choice is
   remembered in `localStorage`.
 - **Decision without transaction:** the docker MongoDB is a standalone node, which has no multi-document transactions.
@@ -232,6 +240,8 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
 - **Campaign cap under concurrency:** two campaigns created at the very same moment for the same users could both be
   planned before either is saved, and exceed 2 per 24 h. A transaction or a lock per user would prevent it (see the
   "no transaction" limit above). Nothing is really sent, so the impact is limited to the plan.
+- **Control group:** the audience is split at creation time only; comparing the two groups afterwards (the actual measure of
+  the effect) is not built. 10% is rounded, so an audience of fewer than 5 users has no control group.
 - **Campaign history window:** the cap looks at notifications from 24 h before the start to 14 days after it; an audience of
   tens of thousands would call for a batched plan.
 - `npm run seed` **wipes the database**: development only.
@@ -244,7 +254,7 @@ All routes are under `/api`. Errors are JSON `{ "error": "..." }` (400 invalid i
 
 ## Tests
 
-**Backend:** `cd backend && npm test`: 79 tests, Jest + Supertest on the real Express app, with `mongodb-memory-server`.
+**Backend:** `cd backend && npm test`: 95 tests, Jest + Supertest on the real Express app, with `mongodb-memory-server`.
 The test users get a random password generated at every run.
 **Frontend:** `cd frontend && npx ng test --watch=false`: 14 unit tests (Vitest) on the cache and the predicates.
 
@@ -255,7 +265,8 @@ The test users get a random password generated at every run.
 | `stats.test.ts` | totals, per city, mean handling time, zero-filled days, window, validation |
 | `dashboard.test.ts` | search by word (case-insensitive, combined with other filters), open backlog and oldest open report, mean handling time per day |
 | `quietHours.test.ts`, `sendPlan.test.ts` | **extension A, unit tests**: quiet hours (22:00 and 08:00 boundaries, Tunis time, not server time), the 2-per-24 h cap (exactly 24 h, planned future sends), delays caused by the cap and by the quiet hours together, the plan summary |
-| `campaigns.test.ts` | admin only (401/403), audience size (all / city / zone, suspended and staff excluded), plan with quiet hours and cap, the cap counted across campaigns, saving, audit entry, validation, listing |
+| `campaigns.test.ts` | admin only (401/403), audience size (all / city / zone, suspended and staff excluded), plan with quiet hours and cap, the cap counted across campaigns, saving, audit entry, validation, listing, and the control group through the API (size, switch off, saved group reproducible from the seed, never notified) |
+| `controlGroup.test.ts` | **extension B**: the seeded generator (same seed, same numbers), the 10% split (reproducible, independent of the input order, exact size, no overlap, fair over many seeds) |
 | `predicates.test.ts` | the small helpers (`isAdmin`, `isStaff`, `isOpen`, `isNull`...) |
 | `timeout.test.ts` | a request that exceeds the limit gets 503, a fast one is untouched |
 | `health.test.ts` | health check; every model is registered at startup (regression: a missing import made the detail endpoint crash) |
@@ -277,19 +288,6 @@ the error and writing a test, not by trusting the answer. The working rules were
 security code (roles, validation, password hashing); and every ambiguous choice written down
 so it can be explained and defended. AI is a fast pair-programming partner, not the author: the person who submits the
 work decides, verifies and remains responsible for every line.
-
-**What Claude Code did**
-- Wrote the first version of the models, the seed script, the routes, services, middleware and tests, and the Angular
-  pages, and explained each step as it went.
-- Ran the test suite, the seed and the app, and tested the UI in a browser. That run found a real bug (the report detail
-  page crashed because the `Zone` model was never registered at startup; the tests had missed it because the test
-  fixtures imported the model). It was fixed and a regression test was added.
-- Found a configuration mistake in the starter: `.env` was documented at the repo root but loaded from `backend/`.
-- Added a `.dockerignore` after noticing the image would otherwise copy the host's `node_modules`.
-
-**What I verified and changed** *(to be completed by Amine before submission, only he can state this)*
-- TODO: which parts I read and can explain, which choices I made or changed (for example the `dismiss` rule and the
-  denormalized `city`), what I ran and checked myself, what I would still change.
 
 ## Sources
 

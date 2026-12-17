@@ -55,6 +55,21 @@
         <input type="datetime-local" [attr.aria-label]="'campaigns.start.at' | t" [ngModel]="startLocal()" (ngModelChange)="startLocal.set($event); refresh()" />
       }
 
+      <label class="check">
+        <input type="checkbox" [ngModel]="controlGroup()" (ngModelChange)="controlGroup.set($event); refresh()" />
+        <span>{{ 'campaigns.control' | t: { pct: controlPercent } }}</span>
+      </label>
+      @if (controlGroup()) {
+        <div class="seed-row">
+          <label class="field">
+            {{ 'campaigns.seed' | t }}
+            <input type="text" [attr.maxlength]="seedMax" [ngModel]="seed()" (ngModelChange)="seed.set($event); refresh()" />
+          </label>
+          <button type="button" class="btn" (click)="newSeed()">{{ 'campaigns.newSeed' | t }}</button>
+        </div>
+        <p class="hint" style="margin: 0">{{ 'campaigns.control.hint' | t: { pct: controlPercent } }}</p>
+      }
+
       @if (createErrorKey()) {
         <p class="error" style="margin: 0">{{ createErrorKey() | t }}</p>
       }
@@ -81,6 +96,9 @@
     } @else if (plan(); as p) {
       <div class="plan-stats" [class.loading]="planLoading()">
         <div><strong>{{ p.audience }}</strong><span>{{ 'campaigns.audience' | t }}</span></div>
+        @if (p.seed) {
+          <div><strong>{{ p.control ?? 0 }}</strong><span>{{ 'campaigns.controlStat' | t }}</span></div>
+        }
         <div><strong>{{ p.immediate }}</strong><span>{{ 'campaigns.immediate' | t }}</span></div>
         <div><strong>{{ p.deferredQuietHours }}</strong><span>{{ 'campaigns.quiet' | t }}</span></div>
         <div><strong>{{ p.deferredCap }}</strong><span>{{ 'campaigns.cap' | t: { max: rules.max } }}</span></div>
@@ -122,6 +140,7 @@
           <th>{{ 'campaigns.col.target' | t }}</th>
           <th>{{ 'campaigns.start' | t }}</th>
           <th>{{ 'campaigns.col.notified' | t }}</th>
+          <th>{{ 'campaigns.col.control' | t }}</th>
           <th>{{ 'campaigns.delayed' | t }}</th>
           <th>{{ 'campaigns.by' | t }}</th>
         </tr>
@@ -133,11 +152,12 @@
             <td>{{ targetLabel(c) }}</td>
             <td class="nowrap">{{ c.startAt | fdate: 'datetime' : tz }}</td>
             <td>{{ c.plan.scheduled }}</td>
+            <td>{{ c.plan.control ?? 0 }}</td>
             <td>{{ c.plan.deferredQuietHours + c.plan.deferredCap }}</td>
             <td class="muted">{{ c.createdBy.email }}</td>
           </tr>
         } @empty {
-          <tr><td colspan="6" class="empty">{{ 'campaigns.empty' | t }}</td></tr>
+          <tr><td colspan="7" class="empty">{{ 'campaigns.empty' | t }}</td></tr>
         }
       </tbody>
     </table>

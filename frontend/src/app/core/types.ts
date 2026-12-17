@@ -98,6 +98,8 @@ export interface CampaignTarget {
 
 export interface SendPlan {
   audience: number;
+  control?: number; // users kept as the control group (nobody notified); missing on old campaigns
+  seed?: string | null;
   scheduled: number;
   immediate: number;
   deferredQuietHours: number;
@@ -124,6 +126,8 @@ export interface CampaignInput {
   message: string;
   target: CampaignTarget;
   startAt?: string; // ISO date, missing = now
+  controlGroup?: boolean;
+  seed?: string;
 }
 
 // ---- UI and infrastructure types (the matching values are in constants.ts) ------------------

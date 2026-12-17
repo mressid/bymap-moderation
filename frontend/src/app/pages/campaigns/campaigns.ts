@@ -3,12 +3,17 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { EMPTY, Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { CAMPAIGN_MAX_PER_DAY, CAMPAIGN_MESSAGE_MAX, CAMPAIGN_NAME_MAX, CAMPAIGN_QUIET_FROM, CAMPAIGN_QUIET_TO, CLOCK_TIMEZONE, DEFAULT_PAGE_SIZE } from '../../core/constants';
+import { CAMPAIGN_CONTROL_PERCENT, CAMPAIGN_MAX_PER_DAY, CAMPAIGN_MESSAGE_MAX, CAMPAIGN_NAME_MAX, CAMPAIGN_SEED_MAX, CAMPAIGN_QUIET_FROM, CAMPAIGN_QUIET_TO, CLOCK_TIMEZONE, DEFAULT_PAGE_SIZE } from '../../core/constants';
 import { errorKey } from '../../core/errors';
 import { FDatePipe, I18n, TPipe } from '../../core/i18n';
 import { Campaign, CampaignTarget, CampaignTargetType, City, SendPlan, Zone } from '../../core/types';
 import { Icon } from '../../shared/icon';
 import { Pager } from '../../shared/pager';
+
+// A short random text used as the seed of the control group.
+function newSeed(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 // Notification campaigns (admin only). Everything is a simulation: the page plans the sends
 // (audience, quiet hours, 2 per user per 24 h) and stores them, but nothing is ever sent.
@@ -24,6 +29,8 @@ export class CampaignsPage implements OnInit {
   // rules and limits shown to the user
   nameMax = CAMPAIGN_NAME_MAX;
   messageMax = CAMPAIGN_MESSAGE_MAX;
+  seedMax = CAMPAIGN_SEED_MAX;
+  controlPercent = CAMPAIGN_CONTROL_PERCENT;
   rules = { from: CAMPAIGN_QUIET_FROM, to: CAMPAIGN_QUIET_TO, max: CAMPAIGN_MAX_PER_DAY };
   tz = CLOCK_TIMEZONE;
 
@@ -38,6 +45,8 @@ export class CampaignsPage implements OnInit {
   zoneId = signal('');
   startMode = signal<'now' | 'at'>('now');
   startLocal = signal(''); // value of the <input type="datetime-local">, in the browser's time
+  controlGroup = signal(true); // keep 10% of the audience out of the sending
+  seed = signal(newSeed()); // makes the choice of that 10% repeatable: same seed, same group
 
   // send plan (live preview)
   plan = signal<SendPlan | null>(null);
@@ -78,7 +87,7 @@ export class CampaignsPage implements OnInit {
         }),
         switchMap(() =>
           this.targetReady()
-            ? this.api.previewCampaign(this.target(), this.startAt()).pipe(
+            ? this.api.previewCampaign({ target: this.target(), startAt: this.startAt(), controlGroup: this.controlGroup(), seed: this.seed().trim() || undefined }).pipe(
                 catchError((e) => {
                   this.planErrorKey.set(errorKey(e));
                   this.planLoading.set(false);
@@ -107,6 +116,11 @@ export class CampaignsPage implements OnInit {
     this.preview$.next();
   }
 
+  newSeed() {
+    this.seed.set(newSeed());
+    this.refresh();
+  }
+
   setTargetType(type: CampaignTargetType) {
     this.targetType.set(type);
     this.refresh();
@@ -116,11 +130,14 @@ export class CampaignsPage implements OnInit {
     if (!this.canCreate()) return;
     this.creating.set(true);
     this.createErrorKey.set('');
-    this.api.createCampaign({ name: this.name().trim(), message: this.message().trim(), target: this.target(), startAt: this.startAt() }).subscribe({
+    this.api
+      .createCampaign({ name: this.name().trim(), message: this.message().trim(), target: this.target(), startAt: this.startAt(), controlGroup: this.controlGroup(), seed: this.seed().trim() || undefined })
+      .subscribe({
       next: () => {
         this.creating.set(false);
         this.name.set('');
         this.message.set('');
+        this.seed.set(newSeed()); // the next campaign gets its own group
         this.loadHistory(1);
         this.preview$.next(); // the new campaign now counts in the 2-per-24h limit: show the updated plan
         this.created.set(true);

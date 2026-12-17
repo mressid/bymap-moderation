@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Action, AuditEntry, Campaign, CampaignInput, CampaignTarget, City, Page, ReportDetail, ReportFilters, ReportListItem, SendPlan, Stats, Zone } from './types';
+import { Action, AuditEntry, Campaign, CampaignInput, City, Page, ReportDetail, ReportFilters, ReportListItem, SendPlan, Stats, Zone } from './types';
 
 // One method per API endpoint. Empty filters are not sent.
 @Injectable({ providedIn: 'root' })
@@ -32,8 +32,8 @@ export class ApiService {
     return this.http.get<Zone[]>('/api/zones');
   }
 
-  previewCampaign(target: CampaignTarget, startAt?: string) {
-    return this.http.post<SendPlan>('/api/campaigns/preview', { target, ...(startAt && { startAt }) });
+  previewCampaign(input: Pick<CampaignInput, 'target' | 'startAt' | 'controlGroup' | 'seed'>) {
+    return this.http.post<SendPlan>('/api/campaigns/preview', input);
   }
 
   createCampaign(input: CampaignInput) {
