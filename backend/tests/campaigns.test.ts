@@ -144,3 +144,75 @@ describe('listing', () => {
     expect((await request(app).get(`/api/campaigns/${new Types.ObjectId()}`).set('Authorization', token)).status).toBe(404);
   });
 });
+
+describe('control group (extension B)', () => {
+  // 20 users in one zone, so that 10% = 2 users
+  async function bigZone() {
+    const city = await City.create({ name: 'Tunis' });
+    const zone = await Zone.create({ name: 'Lac 1', city: city._id });
+    for (let i = 0; i < 20; i++) await createUser('user', `big${i}@test.dev`, { zone: zone._id });
+    const admin = await createUser('admin');
+    return { zone, token: await loginAs(app, admin.email) };
+  }
+  const target = (zone: { _id: unknown }) => ({ type: 'zone', id: String(zone._id) });
+
+  it('keeps 10% of the audience out of the sending and says so in the plan', async () => {
+    const { zone, token } = await bigZone();
+    const { body } = await preview(token, { target: target(zone), startAt: START, seed: 'seed-1' });
+    expect(body).toMatchObject({ audience: 20, control: 2, scheduled: 18, seed: 'seed-1' });
+    expect(body.control + body.scheduled + body.skipped).toBe(body.audience);
+  });
+
+  it('can be switched off', async () => {
+    const { zone, token } = await bigZone();
+    const { body } = await preview(token, { target: target(zone), startAt: START, controlGroup: false });
+    expect(body).toMatchObject({ audience: 20, control: 0, scheduled: 20, seed: null });
+  });
+
+  it('saves the control group: reproducible from the seed, and never notified', async () => {
+    const { zone, token } = await bigZone();
+    const one = await create(token, { name: 'One', target: target(zone), seed: 'same-seed' });
+    const two = await create(token, { name: 'Two', target: target(zone), seed: 'same-seed' });
+    const other = await create(token, { name: 'Three', target: target(zone), seed: 'another-seed' });
+
+    const saved = (id: string) => Campaign.findById(id).lean();
+    const group = (c: any) => c!.controlUsers.map(String).sort();
+    const c1 = await saved(one.body._id);
+    expect(group(c1)).toHaveLength(2);
+    expect(c1!.seed).toBe('same-seed');
+    expect(group(await saved(two.body._id))).toEqual(group(c1)); // same seed, same audience, same group
+    expect(group(await saved(other.body._id))).not.toEqual(group(c1));
+
+    // nobody of the control group got a notification from the campaign
+    const notified = await Notification.find({ campaign: one.body._id }).distinct('user');
+    expect(notified).toHaveLength(18);
+    expect(notified.map(String).filter((id) => group(c1).includes(id))).toEqual([]);
+  });
+
+  it('control users do not use up their notification cap', async () => {
+    const { zone, token } = await bigZone();
+    // 3 campaigns with the SAME seed: the same 2 users are always held back, so they never reach the cap of 2
+    for (const name of ['A', 'B', 'C']) await create(token, { name, target: target(zone), seed: 'fixed' });
+    const campaignIds = await Campaign.find().distinct('_id');
+    const controlIds = (await Campaign.findOne().lean())!.controlUsers.map(String);
+    for (const id of controlIds) expect(await Notification.countDocuments({ user: id, campaign: { $in: campaignIds } })).toBe(0);
+  });
+
+  it('generates and saves a seed when none is given, and records the control group in the audit log', async () => {
+    const { zone, token } = await bigZone();
+    const res = await create(token, { name: 'No seed', target: target(zone) });
+    expect(res.body.seed).toMatch(/^[0-9a-f]{12}$/);
+    const entry = await AuditLog.findOne({ action: 'campaign.create' }).lean();
+    expect((entry!.after as any).control).toBe(2);
+    expect((entry!.after as any).seed).toBe(res.body.seed);
+  });
+
+  it('a campaign without control group stores none', async () => {
+    const { zone, token } = await bigZone();
+    const res = await create(token, { name: 'All', target: target(zone), controlGroup: false });
+    const saved = await Campaign.findById(res.body._id).lean();
+    expect(saved!.controlGroup).toBe(false);
+    expect(saved!.controlUsers).toHaveLength(0);
+    expect(await Notification.countDocuments({ campaign: res.body._id })).toBe(20);
+  });
+});

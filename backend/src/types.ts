@@ -63,7 +63,9 @@ export interface PlanEntry {
 // What the audience looks like once the rules are applied.
 export interface SendPlan {
   audience: number; // users targeted
-  scheduled: number; // users who will get the notification (audience - skipped)
+  control: number; // users kept as the control group: they get nothing
+  seed: string | null; // seed of the random choice of the control group
+  scheduled: number; // users who will get the notification (audience - control - skipped)
   immediate: number; // sent at the start time, nothing in the way
   deferredQuietHours: number; // pushed back because of the quiet hours
   deferredCap: number; // pushed back because they already got 2 notifications in 24 h

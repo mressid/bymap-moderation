@@ -38,6 +38,9 @@ export const CAMPAIGN_WINDOW_MS = DAY_MS; // ... in any 24 hours
 export const CAMPAIGN_SLOT_MS = HOUR_MS; // the send plan groups sends by hour
 export const CAMPAIGN_MAX_PLAN_STEPS = 20; // safety limit when searching a user's next possible time
 export const CAMPAIGN_HISTORY_AHEAD_MS = 14 * DAY_MS; // planned sends this far ahead count for the cap
+export const CAMPAIGN_CONTROL_RATIO = 0.1; // share of the audience kept as a control group (not notified)
+export const CAMPAIGN_SEED_MAX = 64;
+export const CAMPAIGN_PREVIEW_SEED = 'preview'; // seed used by a preview that is not given one
 export const CAMPAIGN_NAME_MAX = 80;
 export const CAMPAIGN_MESSAGE_MAX = 280;
 

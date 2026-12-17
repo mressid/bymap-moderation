@@ -11,6 +11,10 @@ const campaignSchema = new Schema(
       id: { type: Schema.Types.ObjectId }, // city or zone, depending on target.type
     },
     startAt: { type: Date, required: true },
+    // control group: users kept out of the sending, chosen at random from the seed (the same seed gives the same group)
+    controlGroup: { type: Boolean, default: false },
+    seed: { type: String },
+    controlUsers: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     // the send plan as computed when the campaign was created (audience, counts, sends per hour)
     plan: { type: Schema.Types.Mixed, required: true },

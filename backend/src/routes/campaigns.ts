@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { CAMPAIGN_MESSAGE_MAX, CAMPAIGN_NAME_MAX } from '../constants';
+import { CAMPAIGN_MESSAGE_MAX, CAMPAIGN_NAME_MAX, CAMPAIGN_PREVIEW_SEED, CAMPAIGN_SEED_MAX } from '../constants';
 import { asyncHandler, HttpError } from '../middleware/errors';
 import { requireAuth } from '../middleware/auth';
 import { requireRole } from '../middleware/roles';
@@ -22,6 +22,8 @@ const targetSchema = z.discriminatedUnion('type', [
 const previewSchema = z.object({
   target: targetSchema,
   startAt: z.coerce.date().optional(), // default: now
+  controlGroup: z.boolean().default(true), // keep a random 10% of the audience out of the sending
+  seed: z.string().trim().min(1).max(CAMPAIGN_SEED_MAX).optional(), // same seed = same control group
 });
 
 const createSchema = previewSchema.extend({
@@ -33,8 +35,8 @@ const createSchema = previewSchema.extend({
 campaignsRouter.post(
   '/preview',
   asyncHandler(async (req, res) => {
-    const { target, startAt } = previewSchema.parse(req.body);
-    const { plan } = await previewCampaign(target, startAt ?? new Date());
+    const { target, startAt, controlGroup, seed } = previewSchema.parse(req.body);
+    const { plan } = await previewCampaign(target, startAt ?? new Date(), { controlGroup, seed: seed ?? CAMPAIGN_PREVIEW_SEED });
     res.json(plan);
   }),
 );
@@ -55,7 +57,7 @@ campaignsRouter.get(
   asyncHandler(async (req, res) => {
     const p = paginationSchema.parse(req.query);
     const [items, total] = await Promise.all([
-      Campaign.find().sort({ createdAt: -1 }).skip(toSkip(p)).limit(p.limit).select('-plan.slots').populate('createdBy', 'email').lean(),
+      Campaign.find().sort({ createdAt: -1 }).skip(toSkip(p)).limit(p.limit).select('-plan.slots -controlUsers').populate('createdBy', 'email').lean(),
       Campaign.countDocuments(),
     ]);
     res.json({ items, total, page: p.page, limit: p.limit });

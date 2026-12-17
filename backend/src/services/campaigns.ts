@@ -1,5 +1,6 @@
+import { randomBytes } from 'crypto';
 import { Types } from 'mongoose';
-import { CAMPAIGN_HISTORY_AHEAD_MS, CAMPAIGN_WINDOW_MS, QUERY_MAX_TIME_MS } from '../constants';
+import { CAMPAIGN_HISTORY_AHEAD_MS, CAMPAIGN_PREVIEW_SEED, CAMPAIGN_WINDOW_MS, QUERY_MAX_TIME_MS } from '../constants';
 import { HttpError } from '../middleware/errors';
 import { Campaign } from '../models/Campaign';
 import { City } from '../models/City';
@@ -8,6 +9,7 @@ import { User } from '../models/User';
 import { Zone } from '../models/Zone';
 import { CampaignTarget, PlanEntry, SendPlan } from '../types';
 import { logAction } from './audit';
+import { splitControlGroup } from './controlGroup';
 import { buildPlan } from './sendPlan';
 
 // Everything here is a SIMULATION: no notification is ever really sent.
@@ -33,7 +35,7 @@ export async function resolveAudience(target: CampaignTarget): Promise<Types.Obj
 }
 
 // The notifications each user already got (or has planned) around the start time: what the cap is counted on.
-async function loadHistory(userIds: Types.ObjectId[], startAt: Date): Promise<Map<string, Date[]>> {
+async function loadHistory(userIds: string[], startAt: Date): Promise<Map<string, Date[]>> {
   const rows = await Notification.find({
     user: { $in: userIds },
     sendAt: { $gte: new Date(startAt.getTime() - CAMPAIGN_WINDOW_MS), $lte: new Date(startAt.getTime() + CAMPAIGN_HISTORY_AHEAD_MS) },
@@ -49,12 +51,32 @@ async function loadHistory(userIds: Types.ObjectId[], startAt: Date): Promise<Ma
   return history;
 }
 
-/** Computes the send plan of a campaign without saving anything. */
-export async function previewCampaign(target: CampaignTarget, startAt: Date): Promise<{ plan: SendPlan; entries: PlanEntry[] }> {
-  const userIds = await resolveAudience(target);
-  const history = await loadHistory(userIds, startAt);
-  const audience = userIds.map((id) => ({ userId: String(id), existing: history.get(String(id)) ?? [] }));
-  return buildPlan(audience, startAt);
+interface PlanOptions {
+  controlGroup: boolean; // keep a random 10% of the audience out of the sending
+  seed: string; // makes that random choice repeatable
+}
+
+/**
+ * Computes the send plan of a campaign without saving anything:
+ * audience -> control group taken out (random but reproducible) -> the others planned with the quiet hours and the cap.
+ */
+export async function previewCampaign(
+  target: CampaignTarget,
+  startAt: Date,
+  { controlGroup, seed }: PlanOptions = { controlGroup: false, seed: CAMPAIGN_PREVIEW_SEED },
+): Promise<{ plan: SendPlan; entries: PlanEntry[]; controlUserIds: string[] }> {
+  const audienceIds = (await resolveAudience(target)).map(String);
+  // The control group is chosen BEFORE planning: its users receive nothing, so they never count in the cap.
+  const { control, notified } = controlGroup ? splitControlGroup(audienceIds, seed) : { control: [], notified: audienceIds };
+
+  const history = await loadHistory(notified, startAt);
+  const { plan, entries } = buildPlan(notified.map((userId) => ({ userId, existing: history.get(userId) ?? [] })), startAt);
+
+  return {
+    plan: { ...plan, audience: audienceIds.length, control: control.length, seed: controlGroup ? seed : null },
+    entries,
+    controlUserIds: control,
+  };
 }
 
 interface CreateInput {
@@ -63,11 +85,13 @@ interface CreateInput {
   target: CampaignTarget;
   startAt: Date;
   actorId: string;
+  controlGroup: boolean;
+  seed?: string; // missing = a random one is generated and saved, so the group can be found again
 }
 
 /** Saves the campaign and its simulated notifications, so that later campaigns count them in the cap. */
-export async function createCampaign({ name, message, target, startAt, actorId }: CreateInput) {
-  const { plan, entries } = await previewCampaign(target, startAt);
+export async function createCampaign({ name, message, target, startAt, actorId, controlGroup, seed = randomBytes(6).toString('hex') }: CreateInput) {
+  const { plan, entries, controlUserIds } = await previewCampaign(target, startAt, { controlGroup, seed });
 
   const campaign = await Campaign.create({
     name,
@@ -75,6 +99,8 @@ export async function createCampaign({ name, message, target, startAt, actorId }
     target: { type: target.type, ...(target.id && { id: target.id }) },
     startAt,
     createdBy: actorId,
+    controlGroup,
+    ...(controlGroup && { seed, controlUsers: controlUserIds }),
     plan,
   });
   if (entries.length > 0) {
@@ -86,7 +112,7 @@ export async function createCampaign({ name, message, target, startAt, actorId }
     action: 'campaign.create',
     targetType: 'campaign',
     targetId: campaign._id,
-    after: { name, target, audience: plan.audience, scheduled: plan.scheduled, skipped: plan.skipped },
+    after: { name, target, audience: plan.audience, control: plan.control, seed: plan.seed, scheduled: plan.scheduled, skipped: plan.skipped },
   });
   return campaign;
 }

@@ -64,6 +64,8 @@ export function buildPlan(audience: { userId: string; existing: Date[] }[], star
 
   const plan: SendPlan = {
     audience: audience.length,
+    control: 0, // the control group is chosen before planning (see campaigns.ts), which fills these two
+    seed: null,
     scheduled: entries.length,
     immediate: entries.filter((e) => e.deferredBy.length === 0).length,
     deferredQuietHours: entries.filter((e) => e.deferredBy.includes('quiet_hours')).length,
