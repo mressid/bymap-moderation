@@ -14,6 +14,6 @@ describe('app bootstrap', () => {
   // Regression: populate('zone') crashed in production because only the app
   // was imported, not every model. This file imports nothing but createApp.
   it('registers every model so populate() works', () => {
-    expect(mongoose.modelNames().sort()).toEqual(['AuditLog', 'City', 'Post', 'Report', 'User', 'Zone']);
+    expect(mongoose.modelNames().sort()).toEqual(['AuditLog', 'Campaign', 'City', 'Notification', 'Post', 'Report', 'User', 'Zone']);
   });
 });

@@ -9,6 +9,8 @@ import { Post } from '../models/Post';
 import { Report } from '../models/Report';
 import { DAY_MS as DAY, HOUR_MS as HOUR, MONGO_SERVER_SELECTION_TIMEOUT_MS, REASONS, SEED_BCRYPT_ROUNDS } from '../constants';
 import { AuditLog } from '../models/AuditLog';
+import { Campaign } from '../models/Campaign';
+import { Notification } from '../models/Notification';
 import { isClosed, isRegularUser, isRemovePost, isStaff, isSuspendAuthor, isWarnAuthor } from '../utils/predicates';
 
 // Synthetic data only. Same seed => same dataset on every machine.
@@ -23,14 +25,15 @@ const CITIES: Record<string, string[]> = {
 
 const pick = <T>(items: readonly T[]): T => faker.helpers.arrayElement(items);
 
-async function createUsers() {
+async function createUsers(zones: { _id: Types.ObjectId }[]) {
   const passwordHash = await bcrypt.hash(config.seedDemoPassword, SEED_BCRYPT_ROUNDS);
   // 1 admin + 2 moderators + 47 regular users = 50 users
   const accounts = [
     { email: 'admin@demo.test', role: 'admin' },
     { email: 'moderator1@demo.test', role: 'moderator' },
     { email: 'moderator2@demo.test', role: 'moderator' },
-    ...Array.from({ length: 47 }, (_, i) => ({ email: `user${i + 1}@demo.test`, role: 'user' })),
+    // regular users live in a zone (round-robin, so every zone has users): campaigns target them by zone or city
+    ...Array.from({ length: 47 }, (_, i) => ({ email: `user${i + 1}@demo.test`, role: 'user', zone: zones[i % zones.length]._id })),
   ];
   return User.insertMany(accounts.map((a) => ({ ...a, passwordHash })));
 }
@@ -42,6 +45,29 @@ async function createCitiesAndZones() {
     for (const name of zoneNames) zones.push(await Zone.create({ name, city: city._id }));
   }
   return zones; // 10 zones
+}
+
+// Two simulated campaigns already "sent", so that a new campaign meets the cap and the quiet hours in the demo:
+// everybody got one 20 h ago, and Tunis got a second one 5 h ago (Tunis users are at the limit of 2 per 24 h).
+async function createCampaignHistory(admin: { _id: Types.ObjectId }, users: { _id: Types.ObjectId; zone?: Types.ObjectId | null }[], tunisZones: Set<string>, now: number) {
+  const history = [
+    { name: 'Welcome to ByMap', message: 'Thanks for joining your neighbourhood on ByMap.', type: 'all', hoursAgo: 20, audience: users },
+    { name: 'Tunis neighbourhood alert', message: 'Road works this weekend in Tunis.', type: 'city', hoursAgo: 5, audience: users.filter((u) => u.zone && tunisZones.has(String(u.zone))) },
+  ] as const;
+  for (const h of history) {
+    const sendAt = new Date(now - h.hoursAgo * HOUR);
+    const n = h.audience.length;
+    const campaign = await Campaign.create({
+      name: h.name,
+      message: h.message,
+      target: { type: h.type },
+      startAt: sendAt,
+      createdBy: admin._id,
+      createdAt: sendAt,
+      plan: { audience: n, scheduled: n, immediate: n, deferredQuietHours: 0, deferredCap: 0, skipped: 0, firstSendAt: sendAt, lastSendAt: sendAt, slots: [{ at: sendAt, count: n }] },
+    });
+    await Notification.insertMany(h.audience.map((u) => ({ user: u._id, campaign: campaign._id, sendAt })));
+  }
 }
 
 function buildPosts(authors: { _id: Types.ObjectId }[], zones: { _id: Types.ObjectId }[], now: number) {
@@ -64,12 +90,14 @@ export async function runSeed() {
     Post.deleteMany({}),
     Report.deleteMany({}),
     AuditLog.deleteMany({}),
+    Campaign.deleteMany({}),
+    Notification.deleteMany({}),
   ]);
 
-  const users = await createUsers();
+  const zones = await createCitiesAndZones();
+  const users = await createUsers(zones);
   const staff = users.filter(isStaff);
   const regulars = users.filter(isRegularUser);
-  const zones = await createCitiesAndZones();
   const cityOfZone = new Map(zones.map((z) => [String(z._id), z.city]));
 
   const posts = await Post.insertMany(buildPosts(regulars, zones, now));
@@ -126,6 +154,8 @@ export async function runSeed() {
   }
 
   await Report.insertMany(reports);
+  const tunisId = (await City.findOne({ name: 'Tunis' }))!._id;
+  await createCampaignHistory(staff[0], regulars, new Set(zones.filter((z) => z.city.equals(tunisId)).map((z) => String(z._id))), now);
   await AuditLog.insertMany(auditEntries);
 
   const closed = reports.filter(isClosed).length;

@@ -25,8 +25,9 @@ export async function disconnectTestDb() {
   await mongod.stop();
 }
 
-export async function createUser(role: Role, email = `${role}@test.dev`) {
-  return User.create({ email, role, passwordHash: await bcrypt.hash(PASSWORD, 4) });
+// `extra` lets a test set more fields (a zone, a status...).
+export async function createUser(role: Role, email = `${role}@test.dev`, extra: Record<string, unknown> = {}) {
+  return User.create({ email, role, passwordHash: await bcrypt.hash(PASSWORD, 4), ...extra });
 }
 
 // Logs in through the real endpoint and returns the Authorization header value.
