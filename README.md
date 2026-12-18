@@ -17,6 +17,8 @@ control group), the audit log showing the decision that was just made, and the i
 **Prerequisites:** Node.js **22.22+** (Angular 22 requirement; the API alone runs on Node 20), npm, Docker (or a local MongoDB 6+).
 
 ```bash
+git clone https://github.com/mressid/bymap-moderation.git && cd bymap-moderation
+
 # 1. configuration (the .env file is git-ignored)
 cp .env.example .env            # then replace JWT_SECRET with a long random string,
                                 # and choose SEED_DEMO_PASSWORD (the password of the demo accounts)
@@ -73,8 +75,8 @@ The brief asks for one or two extensions. All three are done: **A**, **B** and *
 | B | Control group of 10%, reproducible (seeded random) | done, see "Control group" in the technical choices |
 | C | GitHub Actions CI | done: `.github/workflows/ci.yml` runs the backend on Node 20 and 22 (build and 95 tests), the frontend on Node 22 (production build and 14 tests), builds the Docker image of the API, and runs an informational `npm audit` |
 
-I could not run GitHub Actions from my machine; I ran the same steps in a fresh clone of the repository (`npm ci`, build, tests,
-Docker build and seed) and they passed.
+The workflow ran on GitHub with all its jobs green. I also ran the same steps in a fresh clone of the repository
+(`npm ci`, build, tests, Docker build and seed) and they passed.
 
 ## Seed data
 
