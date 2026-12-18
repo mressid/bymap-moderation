@@ -4,3 +4,6 @@ dist/
 coverage/
 .angular/
 *.log
+
+# local project notes for the assistant (not published)
+CLAUDE.md
